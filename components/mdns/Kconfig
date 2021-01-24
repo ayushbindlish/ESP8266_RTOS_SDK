@@ -15,6 +15,14 @@ menu "mDNS"
         help
             Enable this option and then mDNS console is to be used.
 
+    config MDNS_STACKSIZE
+        int "mDNS task stack size"
+        range 2048 16384
+        default 4096
+        depends on ENABLE_MDNS
+        help
+            Stack size, in bytes, of the mDNS service task.
+
     config MDNS_MAX_SERVICES
         int "Max number of services"
         range 1 64
