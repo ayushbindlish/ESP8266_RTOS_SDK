@@ -6,6 +6,10 @@
 
 #include <string.h>
 #include "esp_mbedtls_dynamic_impl.h"
+#ifdef CONFIG_ESP_TLS_USING_MBEDTLS
+/* From esp-tls; declared here because esp-tls already depends on mbedtls. */
+extern mbedtls_x509_crt *esp_tls_get_global_ca_store(void);
+#endif
 #include "sdkconfig.h"
 
 #if CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
@@ -536,7 +540,12 @@ void esp_mbedtls_free_cacert(mbedtls_ssl_context *ssl)
 {
     if (ssl->MBEDTLS_PRIVATE(conf)->MBEDTLS_PRIVATE(ca_chain)) {
         mbedtls_ssl_config *conf = (mbedtls_ssl_config * )mbedtls_ssl_context_get_config(ssl);
-
+#ifdef CONFIG_ESP_TLS_USING_MBEDTLS
+        /* The global CA store is shared between connections, so keep it. */
+        if (conf->MBEDTLS_PRIVATE(ca_chain) == esp_tls_get_global_ca_store()) {
+            return;
+        }
+#endif
 #if CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
         /* In case of mbedtls certificate bundle, we attach a "static const"
          * dummy cert, thus we need to avoid the write operations (memset())
