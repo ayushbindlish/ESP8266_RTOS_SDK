@@ -51,11 +51,13 @@ static uint8_t master_byte(uint8_t out)
     for (int bit = 7; bit >= 0; bit--) {
         gpio_set_level(M_MOSI, (out >> bit) & 1);
         os_delay_us(4);
-        /* Read before the edge: the slave already changes MISO just after the clock goes up, not when it goes down
-           (SPI_USER ck_i_edge is 1). A master in hardware reads at the edge. */
+        /* The slave reads MOSI when the clock goes up, and changes MISO 33 to 50 ns later. That is fine for a master in
+           hardware, which reads at the edge, but this one is slower and has to read before it. */
         in = in << 1 | gpio_get_level(M_MISO);
         gpio_set_level(M_CLK, 1);
-        os_delay_us(4);
+        os_delay_us(2);
+        gpio_set_level(M_MOSI, !((out >> bit) & 1)); /* a slave that reads when the clock goes down gets this */
+        os_delay_us(2);
         gpio_set_level(M_CLK, 0);
     }
     return in;
