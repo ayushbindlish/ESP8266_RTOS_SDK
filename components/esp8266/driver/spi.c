@@ -584,9 +584,15 @@ static esp_err_t SPI_HIGH_THROUGHPUT_ATTR spi_slave_trans(spi_host_t host, spi_t
     // Receive mosi data
     if (trans->bits.mosi && trans->mosi) {
         if ((uint32_t)(trans->mosi) % 4 == 0) {
-            for (x = 0; x < trans->bits.mosi; x += 32) {
+            for (x = 0; x + 32 <= trans->bits.mosi; x += 32) {
                 y = x / 32;
                 trans->mosi[y] = SPI[host]->data_buf[y];
+            }
+
+            // Copy only the bytes that belong to the caller's buffer
+            if (x < trans->bits.mosi) {
+                uint32_t last = SPI[host]->data_buf[x / 32];
+                memcpy(&trans->mosi[x / 32], &last, (trans->bits.mosi - x + 7) / 8);
             }
         } else {
             ESP_LOGW(TAG,"Using unaligned data may reduce transmission efficiency");
