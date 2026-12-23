@@ -3,3 +3,4 @@
 # by default in this example
 #
 CONFIG_MBEDTLS_SSL_MAX_CONTENT_LEN=8192
+CONFIG_MBEDTLS_V2=y

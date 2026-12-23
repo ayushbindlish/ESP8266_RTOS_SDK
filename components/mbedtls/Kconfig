@@ -2,7 +2,10 @@ menu "mbedTLS"
 
 choice MBEDTLS_VERSION
     prompt "Mbedtls Version"
-    default MBEDTLS_V2
+    default MBEDTLS_V3
+    help
+        Version 3 connects faster, needs less memory and supports TLS 1.3, but its programs are larger.
+        Choose version 2 to use the "openssl" component, or TLS 1.0 and 1.1.
 
     config MBEDTLS_V2
         bool "MbedTls V2.x"
