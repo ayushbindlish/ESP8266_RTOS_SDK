@@ -53,8 +53,8 @@ void esp_log_buffer_char_internal(const char *tag, const void *buffer, uint16_t 
 void esp_log_buffer_hexdump_internal(const char *tag, const void *buffer, uint16_t buff_len, esp_log_level_t level)
 {
     const uint8_t *data = buffer;
-    /* address, two groups of 8 bytes in hex, then the same bytes as text */
-    char line[10 + 2 + BYTES_PER_LINE * 3 + 1 + 2 + BYTES_PER_LINE + 1 + 1];
+    /* "0x12345678 ", hex bytes with a space before each group of 8, "  |", text, "|" and the terminator */
+    char line[11 + 2 + BYTES_PER_LINE * 3 + 3 + BYTES_PER_LINE + 1 + 1];
 
     for (int i = 0; i < buff_len; i += BYTES_PER_LINE) {
         char *p = line + sprintf(line, "%p ", &data[i]);
