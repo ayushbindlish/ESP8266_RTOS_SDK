@@ -161,9 +161,9 @@ int http_header_set_format(http_header_handle_t header, const char *key, const c
     char *buf = NULL;
     va_start(argptr, format);
     len = vasprintf(&buf, format, argptr);
-    HTTP_MEM_CHECK(TAG, buf, return 0);
     va_end(argptr);
-    if (buf == NULL) {
+    if (len < 0 || buf == NULL) {
+        ESP_LOGE(TAG, "Memory exhausted");
         return 0;
     }
     http_header_set(header, key, buf);
