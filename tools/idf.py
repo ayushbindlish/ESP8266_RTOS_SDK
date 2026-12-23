@@ -78,8 +78,8 @@ GENERATORS = [
         "VERBOSE=1",
     ),
 ]
-GENERATOR_CMDS = dict((a[0], a[1]) for a in GENERATORS)
-GENERATOR_VERBOSE = dict((a[0], a[3]) for a in GENERATORS)
+GENERATOR_CMDS = {a[0]: a[1] for a in GENERATORS}
+GENERATOR_VERBOSE = {a[0]: a[3] for a in GENERATORS}
 
 
 def _run_tool(tool_name, args, cwd):
@@ -90,7 +90,7 @@ def _run_tool(tool_name, args, cwd):
         return arg
 
     display_args = " ".join(quote_arg(arg) for arg in args)
-    print("Running %s in directory %s" % (tool_name, quote_arg(cwd)))
+    print("Running {} in directory {}".format(tool_name, quote_arg(cwd)))
     print('Executing "%s"...' % str(display_args))
     try:
         # Note: we explicitly pass in os.environ here, as we may have set IDF_PATH there during startup
@@ -374,7 +374,7 @@ def monitor(action, ctx, args, print_filter):
     desc_path = os.path.join(args.build_dir, "project_description.json")
     if not os.path.exists(desc_path):
         _ensure_build_directory(args)
-    with open(desc_path, "r") as f:
+    with open(desc_path) as f:
         project_desc = json.load(f)
 
     elf_file = os.path.join(args.build_dir, project_desc["app_elf"])
@@ -527,7 +527,7 @@ def get_default_serial_port():
 
 class PropertyDict(dict):
     def __init__(self, *args, **kwargs):
-        super(PropertyDict, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.__dict__ = self
 
 
@@ -535,7 +535,7 @@ def init_cli():
     # Click is imported here to run it after check_environment()
     import click
 
-    class Task(object):
+    class Task:
         def __init__(
             self, callback, name, aliases, dependencies, order_dependencies, action_args
         ):
@@ -561,7 +561,7 @@ def init_cli():
             order_dependencies=None,
             **kwargs
         ):
-            super(Action, self).__init__(name, **kwargs)
+            super().__init__(name, **kwargs)
 
             self.name = self.name or self.callback.__name__
 
@@ -609,9 +609,9 @@ def init_cli():
 
         def __init__(self, **kwargs):
             names = kwargs.pop("names")
-            super(Argument, self).__init__(names, **kwargs)
+            super().__init__(names, **kwargs)
 
-    class Scope(object):
+    class Scope:
         """
             Scope for sub-command option.
             possible values:
@@ -648,7 +648,7 @@ def init_cli():
 
         def __init__(self, scope=None, **kwargs):
             kwargs["param_decls"] = kwargs.pop("names")
-            super(Option, self).__init__(**kwargs)
+            super().__init__(**kwargs)
 
             self.scope = Scope(scope)
 
@@ -659,7 +659,7 @@ def init_cli():
         """Action list contains all actions with options available for CLI"""
 
         def __init__(self, action_lists=None, help=None):
-            super(CLI, self).__init__(
+            super().__init__(
                 chain=True,
                 invoke_without_command=True,
                 result_callback=self.execute_tasks,
@@ -839,7 +839,7 @@ def init_cli():
 
             while tasks:
                 task = tasks[0]
-                tasks_dict = dict([(t.name, t) for t in tasks])
+                tasks_dict = {t.name: t for t in tasks}
 
                 name_with_aliases = task.name
                 if task.aliases:
@@ -1227,11 +1227,7 @@ def main():
 
 
 def _valid_unicode_config():
-    # Python 2 is always good
-    if sys.version_info[0] == 2:
-        return True
-
-    # With python 3 unicode environment is required
+    # A unicode environment is required
     try:
         return codecs.lookup(locale.getpreferredencoding()).name != "ascii"
     except Exception:

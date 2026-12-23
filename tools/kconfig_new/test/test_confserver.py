@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-from __future__ import print_function
 import os
 import json
 import argparse
@@ -12,7 +11,7 @@ PROTOCOL_VERSIONS = [1, 2]
 
 
 def parse_testcases(version):
-    with open("testcases_v%d.txt" % version, "r") as f:
+    with open("testcases_v%d.txt" % version) as f:
         cases = [l for l in f.readlines() if len(l.strip()) > 0]
     # Each 3 lines in the file should be formatted as:
     # * Description of the test change
@@ -111,8 +110,8 @@ def test_protocol_version(p, version):
             read_vals = readback[expect_key]
             exp_vals = expected[expect_key]
             if read_vals != exp_vals:
-                expect_diff = dict((k,v) for (k,v) in exp_vals.items() if k not in read_vals or v != read_vals[k])
-                raise RuntimeError("Test failed! Was expecting %s: %s" % (expect_key, json.dumps(expect_diff)))
+                expect_diff = {k:v for (k,v) in exp_vals.items() if k not in read_vals or v != read_vals[k]}
+                raise RuntimeError("Test failed! Was expecting {}: {}".format(expect_key, json.dumps(expect_diff)))
         print("OK")
     print("Version %d OK" % version)
 

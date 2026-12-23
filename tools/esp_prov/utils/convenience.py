@@ -19,7 +19,7 @@
 def str_to_hexstr(string):
     # Form hexstr by appending ASCII codes (in hex) corresponding to
     # each character in the input string
-    return ''.join('{:02x}'.format(ord(c)) for c in string)
+    return ''.join(f'{ord(c):02x}' for c in string)
 
 
 def hexstr_to_str(hexstr):

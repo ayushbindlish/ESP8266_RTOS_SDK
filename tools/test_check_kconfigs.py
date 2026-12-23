@@ -22,7 +22,7 @@ from check_kconfigs import IndentAndNameChecker
 from check_kconfigs import CONFIG_NAME_MAX_LENGTH
 
 
-class ApplyLine(object):
+class ApplyLine:
     def apply_line(self, string):
         self.checker.process_line(string + '\n', 0)
 
@@ -100,7 +100,7 @@ class TestIndentAndNameChecker(unittest.TestCase, ApplyLine):
 
 class TestIndent(TestIndentAndNameChecker):
     def setUp(self):
-        super(TestIndent, self).setUp()
+        super().setUp()
         self.checker.min_prefix_length = 0  # prefixes are ignored in this test case
 
     def test_indent_characters(self):
@@ -192,7 +192,7 @@ class TestIndent(TestIndentAndNameChecker):
 
 class TestName(TestIndentAndNameChecker):
     def setUp(self):
-        super(TestName, self).setUp()
+        super().setUp()
         self.checker.min_prefix_length = 0  # prefixes are ignored in this test case
 
     def test_name_length(self):

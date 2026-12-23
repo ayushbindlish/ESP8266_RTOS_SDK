@@ -1,12 +1,8 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 #
 # Python script to generate ReSTructured Text .inc snippets
 # with version-based content for this IDF version
 
-from __future__ import print_function
-from __future__ import unicode_literals
-from io import open
 import subprocess
 import os
 import sys

@@ -6,7 +6,6 @@
 
 # -*- coding: utf-8 -*-
 
-from builtins import input
 import socket
 import sys  
 
@@ -30,7 +29,7 @@ else:
 
 try:
     sock = socket.socket(family_addr, socket.SOCK_DGRAM) 
-except socket.error as msg:
+except OSError as msg:
     print('Failed to create socket')
     sys.exit()
  
@@ -41,6 +40,6 @@ while True:
         reply, addr = sock.recvfrom(128)
         if not reply: break
         print('Reply[' + addr[0] + ':' + str(addr[1]) + '] - ' + str(reply))
-    except socket.error as msg:
+    except OSError as msg:
         print('Error Code : ' + str(msg[0]) + ' Message: ' + msg[1])
         sys.exit()

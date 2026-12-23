@@ -66,7 +66,7 @@ class FragmentTest(unittest.TestCase):
         return f
 
     def test_basic(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 key_1:
     value_1
@@ -87,7 +87,7 @@ key_2: value_a
         self.assertEqual(fragment_file.fragments[0].key_2[0], "value_a")
 
     def test_duplicate_keys(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 key_1: value_1
 key_1: value_a
@@ -96,7 +96,7 @@ key_1: value_a
             FragmentFile(test_fragment, self.sdkconfig)
 
     def test_empty_key(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 key_1:
 """)
@@ -104,7 +104,7 @@ key_1:
             FragmentFile(test_fragment, self.sdkconfig)
 
     def test_conditional(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 key_1:
     value_1
@@ -122,7 +122,7 @@ key_1:
         self.assertEqual(fragment_file.fragments[0].key_1[2], "value_3")
         self.assertEqual(fragment_file.fragments[0].key_1[3], "value_5")
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 key_1:
     value_1
@@ -142,7 +142,7 @@ key_1:
         self.assertEqual(fragment_file.fragments[0].key_1[1], "value_3")
         self.assertEqual(fragment_file.fragments[0].key_1[2], "value_6")
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 key_1:
     value_1
@@ -172,7 +172,7 @@ key_2:
         self.assertEqual(fragment_file.fragments[0].key_2[0], "value_a")
         self.assertEqual(fragment_file.fragments[0].key_2[1], "value_b")
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 key_1:
     if A = n:
@@ -183,7 +183,7 @@ key_1:
         self.assertEqual(len(fragment_file.fragments[0].key_1), 0)
 
     def test_empty_file(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 
 
 
@@ -194,7 +194,7 @@ key_1:
         self.assertEqual(len(fragment_file.fragments), 0)
 
     def test_setting_indent(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 key_1:
  value_1
@@ -208,7 +208,7 @@ key_1:
         self.assertEqual(fragment_file.fragments[0].key_1[1], "value_2")
         self.assertEqual(fragment_file.fragments[0].key_1[2], "value_3")
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 key_1:
  value_1
@@ -219,7 +219,7 @@ key_1:
             FragmentFile(test_fragment, self.sdkconfig)
 
     def test_values_num_limit(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 key_1:
     value_a
@@ -230,7 +230,7 @@ key_3:
 """)
         fragment_file = FragmentFile(test_fragment, self.sdkconfig)
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 key_1:
     value_a
@@ -243,7 +243,7 @@ key_3:
         fragment_file = FragmentFile(test_fragment, self.sdkconfig)
         self.assertEqual(len(fragment_file.fragments), 1)
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 key_1:
     value_a
@@ -257,7 +257,7 @@ key_3:
         fragment_file = FragmentFile(test_fragment, self.sdkconfig)
         self.assertEqual(len(fragment_file.fragments), 1)
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 key_1:
     value_a
@@ -269,7 +269,7 @@ key_3:
         with self.assertRaises(ParseFatalException):
             FragmentFile(test_fragment, self.sdkconfig)
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 key_1:
     value_a
@@ -286,7 +286,7 @@ key_3:
             FragmentFile(test_fragment, self.sdkconfig)
 
     def test_unsupported_key(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 key_1:
     value_a
@@ -298,7 +298,7 @@ key_4:
             FragmentFile(test_fragment, self.sdkconfig)
 
     def test_empty_fragment(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 """)
 
@@ -306,7 +306,7 @@ key_4:
             FragmentFile(test_fragment, self.sdkconfig)
 
     def test_empty_conditional(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 key_1:
     if B = y:
@@ -317,7 +317,7 @@ key_1:
         with self.assertRaises(ParseFatalException):
             FragmentFile(test_fragment, self.sdkconfig)
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 key_1:
     if B = y:
@@ -328,7 +328,7 @@ key_1:
         with self.assertRaises(ParseFatalException):
             FragmentFile(test_fragment, self.sdkconfig)
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 key_1:
     if B = y:
@@ -342,7 +342,7 @@ key_1:
             FragmentFile(test_fragment, self.sdkconfig)
 
     def test_out_of_order_conditional(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 key_1:
     elif B = y:
@@ -354,7 +354,7 @@ key_1:
         with self.assertRaises(ParseFatalException):
             FragmentFile(test_fragment, self.sdkconfig)
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 key_1:
     else:
@@ -365,7 +365,7 @@ key_1:
             FragmentFile(test_fragment, self.sdkconfig)
 
     def test_required_keys(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test]
 key_2:
     value_1
@@ -375,7 +375,7 @@ key_2:
             FragmentFile(test_fragment, self.sdkconfig)
 
     def test_multiple_fragments(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [test:test1]
 key_1:
     value_1
@@ -392,7 +392,7 @@ key_1:
         self.assertEqual(fragment_file.fragments[1].key_1[0], "value_2")
 
     def test_whole_conditional_fragment(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 if B = y:
     [test:test1]
     key_1:
@@ -427,7 +427,7 @@ key_1:
         self.assertEqual(fragment_file.fragments[3].name, "test5")
 
     def test_equivalent_conditional_fragment(self):
-        test_fragment1 = self.create_fragment_file(u"""
+        test_fragment1 = self.create_fragment_file("""
 if A = y:
     [test:test1]
     key_1:
@@ -442,7 +442,7 @@ else:
         self.assertEqual(len(fragment_file1.fragments), 1)
         self.assertEqual(fragment_file1.fragments[0].key_1[0], "value_1")
 
-        test_fragment2 = self.create_fragment_file(u"""
+        test_fragment2 = self.create_fragment_file("""
 [test:test1]
 key_1:
     if A = y:
@@ -459,7 +459,7 @@ key_1:
 class SectionsTest(FragmentTest):
 
     def test_basic(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [sections:test]
 entries:
     .section1
@@ -470,7 +470,7 @@ entries:
         self.assertEqual(fragment_file.fragments[0].entries, {".section1", ".section2"})
 
     def test_duplicate_entries(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [sections:test]
 entries:
     .section1
@@ -483,7 +483,7 @@ entries:
         self.assertEqual(fragment_file.fragments[0].entries, {".section1", ".section2", ".section3"})
 
     def test_empty_entries(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [sections:test]
 entries:
 """)
@@ -491,7 +491,7 @@ entries:
         with self.assertRaises(ParseException):
             FragmentFile(test_fragment, self.sdkconfig)
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [sections:test]
 entries:
     if B = y:
@@ -505,7 +505,7 @@ entries:
 class SchemeTest(FragmentTest):
 
     def test_basic(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [scheme:test]
 entries:
     sections1 -> target1
@@ -518,7 +518,7 @@ entries:
                           ("sections2", "target2")})
 
     def test_duplicate_entries(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [scheme:test]
 entries:
     sections1 -> target1
@@ -532,7 +532,7 @@ entries:
                           ("sections2", "target2")})
 
     def test_empty_entries(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [scheme:test]
 entries:
 """)
@@ -540,7 +540,7 @@ entries:
         with self.assertRaises(ParseException):
             FragmentFile(test_fragment, self.sdkconfig)
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [scheme:test]
 entries:
     if B = y:
@@ -551,7 +551,7 @@ entries:
             FragmentFile(test_fragment, self.sdkconfig)
 
     def test_improper_grammar(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [scheme:test]
 entries:
     sections1, target1 # improper separator
@@ -564,7 +564,7 @@ entries:
 class MappingTest(FragmentTest):
 
     def test_basic(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping:test]
 archive: lib.a
 entries:
@@ -585,7 +585,7 @@ entries:
         self.assertEqual(expected, fragment_file.fragments[0].entries)
 
     def test_archive(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping:test]
 archive:
 entries:
@@ -595,7 +595,7 @@ entries:
         with self.assertRaises(ParseException):
             FragmentFile(test_fragment, self.sdkconfig)
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping:test]
 archive:
     lib1.a
@@ -608,7 +608,7 @@ entries:
             FragmentFile(test_fragment, self.sdkconfig)
 
     def test_empty_entries(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping:test]
 archive:
     lib.a
@@ -622,7 +622,7 @@ entries:
         fragment_file = FragmentFile(test_fragment, self.sdkconfig)
         self.assertEqual(expected, fragment_file.fragments[0].entries)
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping:test]
 archive:
     lib.a
@@ -633,7 +633,7 @@ entries:
             FragmentFile(test_fragment, self.sdkconfig)
 
     def test_duplicate_entries(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping:test]
 archive:
     lib.a
@@ -648,7 +648,7 @@ entries:
         self.assertEqual(expected, fragment_file.fragments[0].entries)
 
     def test_invalid_grammar(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping:test]
 archive:
     lib.a
@@ -657,7 +657,7 @@ archive:
         with self.assertRaises(ParseFatalException):
             FragmentFile(test_fragment, self.sdkconfig)
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping:test]
 entries:
     * (default)
@@ -666,7 +666,7 @@ entries:
         with self.assertRaises(ParseFatalException):
             FragmentFile(test_fragment, self.sdkconfig)
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping:test]
 archive: lib.a
 entries:
@@ -676,7 +676,7 @@ entries:
         with self.assertRaises(ParseException):
             FragmentFile(test_fragment, self.sdkconfig)
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping:test]
 archive: lib.a
 entries:
@@ -686,7 +686,7 @@ entries:
         with self.assertRaises(ParseException):
             FragmentFile(test_fragment, self.sdkconfig)
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping:test]
 archive: lib.a
 entries:
@@ -696,7 +696,7 @@ entries:
         with self.assertRaises(ParseException):
             FragmentFile(test_fragment, self.sdkconfig)
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping:test]
 archive: lib.a
 entries:
@@ -706,7 +706,7 @@ entries:
         with self.assertRaises(ParseException):
             FragmentFile(test_fragment, self.sdkconfig)
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping:test]
 archive: lib.a
 entries:
@@ -716,7 +716,7 @@ entries:
         with self.assertRaises(ParseException):
             FragmentFile(test_fragment, self.sdkconfig)
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping:test]
 archive: lib.a
 entries:
@@ -726,7 +726,7 @@ entries:
         with self.assertRaises(ParseException):
             FragmentFile(test_fragment, self.sdkconfig)
 
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping:test]
 archive: lib.a
 entries:
@@ -740,7 +740,7 @@ entries:
 class DeprecatedMappingTest(FragmentTest):
 
     def test_valid_grammar(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping]
 archive: lib.a
 entries:
@@ -766,7 +766,7 @@ entries:
         self.assertEqual(expected, fragment_file.fragments[0].entries)
 
     def test_explicit_blank_default_w_others(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping]
 archive: lib.a
 entries:
@@ -780,7 +780,7 @@ entries:
         self.assertEqual(expected, fragment_file.fragments[0].entries)
 
     def test_implicit_blank_default_w_others(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping]
 archive: lib.a
 entries:
@@ -794,7 +794,7 @@ entries:
         self.assertEqual(expected, fragment_file.fragments[0].entries)
 
     def test_explicit_blank_default(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping]
 archive: lib.a
 entries:
@@ -806,7 +806,7 @@ entries:
         self.assertEqual(expected, fragment_file.fragments[0].entries)
 
     def test_implicit_blank_default(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping]
 archive: lib.a
 entries:
@@ -818,7 +818,7 @@ entries:
         self.assertEqual(expected, fragment_file.fragments[0].entries)
 
     def test_multiple_entries(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping]
 archive: lib.a
 entries:
@@ -840,7 +840,7 @@ entries:
         self.assertEqual(expected, fragment_file.fragments[0].entries)
 
     def test_blank_entries(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping]
 archive: lib.a
 entries:
@@ -857,7 +857,7 @@ entries:
         self.assertEqual(expected, fragment_file.fragments[0].entries)
 
     def test_blank_first_condition(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping]
 archive: lib.a
 entries:
@@ -870,7 +870,7 @@ entries:
             FragmentFile(test_fragment, self.sdkconfig)
 
     def test_nonlast_default_1(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping]
 archive: lib.a
 entries:
@@ -884,7 +884,7 @@ entries:
             FragmentFile(test_fragment, self.sdkconfig)
 
     def test_nonlast_default_2(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping]
 archive: lib.a
 entries:
@@ -900,7 +900,7 @@ entries:
             FragmentFile(test_fragment, self.sdkconfig)
 
     def test_nonlast_default_3(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping]
 archive: lib.a
 entries:
@@ -916,7 +916,7 @@ entries:
             FragmentFile(test_fragment, self.sdkconfig)
 
     def test_duplicate_default_1(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping]
 archive: lib.a
 entries:
@@ -934,7 +934,7 @@ entries:
             FragmentFile(test_fragment, self.sdkconfig)
 
     def test_duplicate_default_2(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping]
 archive: lib.a
 entries:
@@ -952,7 +952,7 @@ entries:
             FragmentFile(test_fragment, self.sdkconfig)
 
     def test_mixed_deprecated_mapping(self):
-        test_fragment = self.create_fragment_file(u"""
+        test_fragment = self.create_fragment_file("""
 [mapping]
 archive: lib.a
 entries:

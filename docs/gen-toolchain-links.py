@@ -1,11 +1,9 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 #
 # This script generates toolchain download links and toolchain unpacking
 # code snippets based on information found in $IDF_PATH/tools/toolchain_versions.mk
 #
 
-from __future__ import print_function
 
 import sys
 import os

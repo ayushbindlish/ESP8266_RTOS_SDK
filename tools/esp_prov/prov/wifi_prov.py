@@ -15,8 +15,7 @@
 
 # APIs for interpreting and creating protobuf packets for Wi-Fi provisioning
 
-from __future__ import print_function
-from future.utils import tobytes
+from esp_prov_utils import tobytes
 
 import utils
 import proto

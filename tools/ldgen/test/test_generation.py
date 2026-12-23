@@ -149,7 +149,7 @@ class GenerationModelTest(unittest.TestCase):
         return rules[target][0]
 
     def test_rule_generation_default(self):
-        normal = u"""
+        normal = """
 [mapping:test]
 archive: libfreertos.a
 entries:
@@ -163,7 +163,7 @@ entries:
         self.compare_rules(expected, actual)
 
     def test_rule_generation_nominal_1(self):
-        normal = u"""
+        normal = """
 [mapping:test]
 archive: libfreertos.a
 entries:
@@ -192,7 +192,7 @@ entries:
         self.compare_rules(expected, actual)
 
     def test_rule_generation_nominal_2(self):
-        normal = u"""
+        normal = """
 [mapping:test]
 archive: libfreertos.a
 entries:
@@ -228,7 +228,7 @@ entries:
         self.compare_rules(expected, actual)
 
     def test_rule_generation_nominal_3(self):
-        normal = u"""
+        normal = """
 [mapping:test]
 archive: libfreertos.a
 entries:
@@ -275,7 +275,7 @@ entries:
         self.compare_rules(expected, actual)
 
     def test_rule_generation_nominal_4(self):
-        normal = u"""
+        normal = """
 [mapping:test]
 archive: libfreertos.a
 entries:
@@ -335,7 +335,7 @@ entries:
         self.compare_rules(expected, actual)
 
     def test_rule_generation_nominal_5(self):
-        normal = u"""
+        normal = """
 [mapping:test]
 archive: libfreertos.a
 entries:
@@ -405,7 +405,7 @@ entries:
         self.compare_rules(expected, actual)
 
     def test_rule_generation_nominal_6(self):
-        normal = u"""
+        normal = """
 [mapping:test]
 archive: libfreertos.a
 entries:
@@ -444,7 +444,7 @@ entries:
         self.compare_rules(expected, actual)
 
     def test_rule_generation_nominal_7(self):
-        normal = u"""
+        normal = """
 [mapping:test]
 archive: libfreertos.a
 entries:
@@ -503,7 +503,7 @@ entries:
         self.compare_rules(expected, actual)
 
     def test_rule_generation_nominal_8(self):
-        normal = u"""
+        normal = """
 [mapping:test]
 archive: libfreertos.a
 entries:
@@ -576,7 +576,7 @@ entries:
         self.compare_rules(expected, actual)
 
     def test_rule_generation_nominal_9(self):
-        normal = u"""
+        normal = """
 [mapping:test]
 archive: libfreertos.a
 entries:
@@ -634,7 +634,7 @@ entries:
         self.compare_rules(expected, actual)
 
     def test_rule_generation_nominal_10(self):
-        normal = u"""
+        normal = """
 [mapping:test]
 archive: libfreertos.a
 entries:
@@ -697,7 +697,7 @@ entries:
         self.compare_rules(expected, actual)
 
     def test_rule_generation_nominal_11(self):
-        normal = u"""
+        normal = """
 [mapping:test]
 archive: libfreertos.a
 entries:
@@ -755,7 +755,7 @@ entries:
         self.compare_rules(expected, actual)
 
     def test_rule_generation_nominal_12(self):
-        normal = u"""
+        normal = """
 [mapping:test]
 archive: libfreertos.a
 entries:
@@ -825,7 +825,7 @@ entries:
         self.compare_rules(expected, actual)
 
     def test_rule_generation_nominal_13(self):
-        normal = u"""
+        normal = """
 [mapping:test]
 archive: libfreertos.a
 entries:
@@ -906,7 +906,7 @@ entries:
         self.compare_rules(expected, actual)
 
     def test_rule_generation_nominal_14(self):
-        normal = u"""
+        normal = """
 [mapping:test]
 archive: libfreertos.a
 entries:
@@ -986,7 +986,7 @@ entries:
         self.compare_rules(expected, actual)
 
     def test_rule_generation_nominal_15(self):
-        normal = u"""
+        normal = """
 [mapping:test]
 archive: libfreertos.a
 entries:
@@ -1017,7 +1017,7 @@ entries:
         self.compare_rules(expected, actual)
 
     def test_rule_generation_nominal_16(self):
-        normal = u"""
+        normal = """
 [mapping:test]
 archive: libfreertos.a
 entries:
@@ -1048,7 +1048,7 @@ entries:
         self.compare_rules(expected, actual)
 
     def test_rule_generation_conflict(self):
-        conflict_mapping = u"""
+        conflict_mapping = """
 [mapping:test]
 archive: libfreertos.a
 entries:
@@ -1066,7 +1066,7 @@ entries:
             self.model.generate_rules(self.sections_info)
 
     def test_rule_generation_condition(self):
-        generation_with_condition = u"""
+        generation_with_condition = """
 [mapping:test]
 archive: lib.a
 entries:
@@ -1109,7 +1109,7 @@ entries:
             self.compare_rules(expected, actual)
 
     def test_rule_generation_empty_entries(self):
-        normal = u"""
+        normal = """
 [mapping:test]
 archive: lib.a
 entries:
@@ -1123,7 +1123,7 @@ entries:
         self.compare_rules(expected, actual)
 
     def test_conditional_sections_1(self):
-        generation_with_condition = u"""
+        generation_with_condition = """
 [sections:cond_text_data]
 entries:
     if PERFORMANCE_LEVEL >= 1:
@@ -1164,7 +1164,7 @@ entries:
         self.compare_rules(expected, actual)
 
     def test_conditional_sections_2(self):
-        generation_with_condition = u"""
+        generation_with_condition = """
 [sections:cond_text_data]
 entries:
     if PERFORMANCE_LEVEL >= 1:
@@ -1205,7 +1205,7 @@ entries:
         self.compare_rules(expected, actual)
 
     def test_rule_generation_condition_with_deprecated_mapping(self):
-        generation_with_condition = u"""
+        generation_with_condition = """
 [mapping]
 archive: lib.a
 entries:
@@ -1247,7 +1247,7 @@ entries:
             self.compare_rules(expected, actual)
 
     def test_rule_generation_multiple_deprecated_mapping_definitions(self):
-        multiple_deprecated_definitions = u"""
+        multiple_deprecated_definitions = """
 [mapping]
 archive: lib.a
 entries:
@@ -1297,7 +1297,7 @@ entries:
             self.compare_rules(expected, actual)
 
     def test_rule_generation_multiple_mapping_definitions(self):
-        multiple_deprecated_definitions = u"""
+        multiple_deprecated_definitions = """
 [mapping:base]
 archive: lib.a
 entries:

@@ -14,7 +14,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from __future__ import print_function
 import re
 import os
 import time
@@ -35,7 +34,7 @@ def test_examples_provisioning_softap(env, extra_data):
     # Get binary file
     binary_file = os.path.join(dut1.app.binary_path, "softap_prov.bin")
     bin_size = os.path.getsize(binary_file)
-    ttfw_idf.log_performance("softap_prov_bin_size", "{}KB".format(bin_size // 1024))
+    ttfw_idf.log_performance("softap_prov_bin_size", f"{bin_size // 1024}KB")
     ttfw_idf.check_performance("softap_prov_bin_size", bin_size // 1024, dut1.TARGET)
 
     # Upload binary and start testing

@@ -14,23 +14,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from __future__ import print_function
-from __future__ import unicode_literals
-import sys
-try:
-    from builtins import str
-    from builtins import range
-    from builtins import object
-except ImportError:
-    # This should not happen because the Python packages are checked before invoking this script. However, here is
-    # some output which should help if we missed something.
-    print('Import has failed probably because of the missing "future" package. Please install all the packages for '
-          'interpreter {} from the requirements.txt file.'.format(sys.executable))
-    # The path to requirements.txt is not provided because this script could be invoked from an IDF project (then the
-    # requirements.txt from the IDF_PATH should be used) or from the documentation project (then the requirements.txt
-    # for the documentation directory should be used).
-    sys.exit(1)
-from io import open
 import os
 import argparse
 import re
@@ -57,7 +40,7 @@ rev_err_dict = dict()  # map of error string to error code
 unproc_list = list()  # errors with unknown codes which depend on other errors
 
 
-class ErrItem(object):
+class ErrItem:
     """
     Contains information about the error:
     - name - error string
@@ -112,7 +95,7 @@ class InputError(RuntimeError):
     Represents and error on the input
     """
     def __init__(self, p, e):
-        super(InputError, self).__init__(p + ": " + e)
+        super().__init__(p + ": " + e)
 
 
 def process(line, idf_path, include_as):
@@ -307,13 +290,13 @@ def generate_c_output(fin, fout):
 def generate_rst_output(fout):
     for k in sorted(err_dict.keys()):
         v = err_dict[k][0]
-        fout.write(':c:macro:`{}` '.format(v.name))
+        fout.write(f':c:macro:`{v.name}` ')
         if k > 0:
-            fout.write('**(0x{:x})**'.format(k))
+            fout.write(f'**(0x{k:x})**')
         else:
-            fout.write('({:d})'.format(k))
+            fout.write(f'({k:d})')
         if len(v.comment) > 0:
-            fout.write(': {}'.format(v.comment))
+            fout.write(f': {v.comment}')
         fout.write('\n\n')
 
 
@@ -330,7 +313,7 @@ def main():
     parser.add_argument('--rst_output', help='Generate .rst output and save it into this file')
     args = parser.parse_args()
 
-    include_as_pattern = re.compile(r'\s*//\s*{}: [^"]* "([^"]+)"'.format(os.path.basename(__file__)))
+    include_as_pattern = re.compile(fr'\s*//\s*{os.path.basename(__file__)}: [^"]* "([^"]+)"')
     define_pattern = re.compile(r'\s*#define\s+(ESP_ERR_|ESP_OK|ESP_FAIL)')
 
     for root, dirnames, filenames in os.walk(idf_path):
@@ -354,7 +337,7 @@ def main():
                             except InputError as e:
                                 print(e)
                 except UnicodeDecodeError:
-                    raise ValueError("The encoding of {} is not Unicode.".format(path_in_idf))
+                    raise ValueError(f"The encoding of {path_in_idf} is not Unicode.")
 
     process_remaining_errors()
 
@@ -362,7 +345,7 @@ def main():
         with open(args.rst_output, 'w', encoding='utf-8') as fout:
             generate_rst_output(fout)
     else:
-        with open(args.c_input, 'r', encoding='utf-8') as fin, open(args.c_output, 'w', encoding='utf-8') as fout:
+        with open(args.c_input, encoding='utf-8') as fin, open(args.c_output, 'w', encoding='utf-8') as fout:
             generate_c_output(fin, fout)
 
 

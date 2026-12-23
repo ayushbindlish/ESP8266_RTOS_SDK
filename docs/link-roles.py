@@ -1,7 +1,5 @@
 # based on http://protips.readthedocs.io/link-roles.html
 
-from __future__ import print_function
-from __future__ import unicode_literals
 import re
 import os
 from docutils import nodes
@@ -21,15 +19,15 @@ def setup(app):
 
     # links to files or folders on the GitHub
     baseurl = 'https://github.com/espressif/ESP8266_RTOS_SDK'
-    app.add_role('idf', autolink('{}/tree/{}/%s'.format(baseurl, rev)))
-    app.add_role('idf_file', autolink('{}/blob/{}/%s'.format(baseurl, rev)))
-    app.add_role('idf_raw', autolink('{}/raw/{}/%s'.format(baseurl, rev)))
-    app.add_role('component', autolink('{}/tree/{}/components/%s'.format(baseurl, rev)))
-    app.add_role('component_file', autolink('{}/blob/{}/components/%s'.format(baseurl, rev)))
-    app.add_role('component_raw', autolink('{}/raw/{}/components/%s'.format(baseurl, rev)))
-    app.add_role('example', autolink('{}/tree/{}/examples/%s'.format(baseurl, rev)))
-    app.add_role('example_file', autolink('{}/blob/{}/examples/%s'.format(baseurl, rev)))
-    app.add_role('example_raw', autolink('{}/raw/{}/examples/%s'.format(baseurl, rev)))
+    app.add_role('idf', autolink(f'{baseurl}/tree/{rev}/%s'))
+    app.add_role('idf_file', autolink(f'{baseurl}/blob/{rev}/%s'))
+    app.add_role('idf_raw', autolink(f'{baseurl}/raw/{rev}/%s'))
+    app.add_role('component', autolink(f'{baseurl}/tree/{rev}/components/%s'))
+    app.add_role('component_file', autolink(f'{baseurl}/blob/{rev}/components/%s'))
+    app.add_role('component_raw', autolink(f'{baseurl}/raw/{rev}/components/%s'))
+    app.add_role('example', autolink(f'{baseurl}/tree/{rev}/examples/%s'))
+    app.add_role('example_file', autolink(f'{baseurl}/blob/{rev}/examples/%s'))
+    app.add_role('example_raw', autolink(f'{baseurl}/raw/{rev}/examples/%s'))
 
     # link to the current documentation file in specific language version
     on_rtd = os.environ.get('READTHEDOCS', None) == 'True'
@@ -42,11 +40,11 @@ def setup(app):
         # if not on the RTD then provide generic identification 
         tag_rev = run_cmd_get_output('git describe --always')
 
-    app.add_role('link_to_translation', crosslink('%s../../%s/{}/%s.html'.format(tag_rev)))
+    app.add_role('link_to_translation', crosslink(f'%s../../%s/{tag_rev}/%s.html'))
 
 def autolink(pattern):
     def role(name, rawtext, text, lineno, inliner, options={}, content=[]):
-        m = re.search('(.*)\s*<(.*)>', text)
+        m = re.search(r'(.*)\s*<(.*)>', text)
         if m:
             link_text = m.group(1)
             link = m.group(2)

@@ -46,7 +46,7 @@ class FragmentFile():
 
     def __init__(self, fragment_file, sdkconfig):
         try:
-            fragment_file = open(fragment_file, "r")
+            fragment_file = open(fragment_file)
         except TypeError:
             pass
 
@@ -107,7 +107,7 @@ class FragmentFile():
             try:
                 parse_ctx.fragment.set_key_value(parse_ctx.key, stmts)
             except Exception as e:
-                raise ParseFatalException(pstr, loc, "unable to add key '%s'; %s" % (parse_ctx.key, e.message))
+                raise ParseFatalException(pstr, loc, "unable to add key '{}'; {}".format(parse_ctx.key, e.message))
             return None
 
         key = Word(alphanums + "_") + Suppress(":")
@@ -139,7 +139,7 @@ class FragmentFile():
             except KeyError:
                 raise ParseFatalException(pstr, loc, "key '%s' is not supported by fragment" % key)
             except Exception as e:
-                raise ParseFatalException(pstr, loc, "unable to parse key '%s'; %s" % (key, e.message))
+                raise ParseFatalException(pstr, loc, "unable to parse key '{}'; {}".format(key, e.message))
 
             key_stmt << (conditional | Group(key_grammar).setResultsName("value"))
 
@@ -157,7 +157,7 @@ class FragmentFile():
 
         def fragment_parse_action(pstr, loc, toks):
             key_grammars = parse_ctx.fragment.get_key_grammars()
-            required_keys = set([k for (k,v) in key_grammars.items() if v.required])
+            required_keys = {k for (k,v) in key_grammars.items() if v.required}
             present_keys = required_keys.intersection(set(parse_ctx.keys))
             if present_keys != required_keys:
                 raise ParseFatalException(pstr, loc, "required keys %s for fragment not found" %

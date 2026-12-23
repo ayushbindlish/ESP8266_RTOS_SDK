@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 #
 # Common (non-language-specific) configuration for Read The Docs & Sphinx
 #
@@ -14,8 +13,6 @@
 # All configuration values have a default; values that are commented out
 # serve to show the default.
 
-from __future__ import print_function
-from __future__ import unicode_literals
 import sys, os
 import re
 import subprocess
@@ -43,8 +40,8 @@ except KeyError:
 
 def call_with_python(cmd):
     # using sys.executable ensures that the scripts are called with the same Python interpreter
-    if os.system('{} {}'.format(sys.executable, cmd)) != 0:
-        raise RuntimeError('{} failed'.format(cmd))
+    if os.system(f'{sys.executable} {cmd}') != 0:
+        raise RuntimeError(f'{cmd} failed')
 
 # Call Doxygen to get XML files from the header files
 print("Calling Doxygen to generate latest XML files")
@@ -60,8 +57,8 @@ call_with_python('../gen-dxd.py')
 
 # Generate 'kconfig.inc' file from components' Kconfig files
 print("Generating kconfig.inc from kconfig contents")
-kconfig_inc_path = '{}/inc/kconfig.inc'.format(builddir)
-temp_sdkconfig_path = '{}/sdkconfig.tmp'.format(builddir)
+kconfig_inc_path = f'{builddir}/inc/kconfig.inc'
+temp_sdkconfig_path = f'{builddir}/sdkconfig.tmp'
 # note: trimming "examples" dir from KConfig/KConfig.projbuild as MQTT submodule
 # has its own examples in the submodule.
 kconfigs = subprocess.check_output(["find", "../../components",
@@ -74,16 +71,16 @@ confgen_args = [sys.executable,
                 "../../tools/kconfig_new/confgen.py",
                 "--kconfig", "../../Kconfig",
                 "--config", temp_sdkconfig_path,
-                "--env", "COMPONENT_KCONFIGS={}".format(kconfigs),
-                "--env", "COMPONENT_KCONFIGS_PROJBUILD={}".format(kconfig_projbuilds),
-                "--env", "IDF_PATH={}".format(idf_path),
+                "--env", f"COMPONENT_KCONFIGS={kconfigs}",
+                "--env", f"COMPONENT_KCONFIGS_PROJBUILD={kconfig_projbuilds}",
+                "--env", f"IDF_PATH={idf_path}",
                 "--output", "docs", kconfig_inc_path + '.in'
 ]
 subprocess.check_call(confgen_args)
 copy_if_modified(kconfig_inc_path + '.in', kconfig_inc_path)
 
 # Generate 'esp_err_defs.inc' file with ESP_ERR_ error code definitions
-esp_err_inc_path = '{}/inc/esp_err_defs.inc'.format(builddir)
+esp_err_inc_path = f'{builddir}/inc/esp_err_defs.inc'
 call_with_python('../../tools/gen_esp_err_to_name.py --rst_output ' + esp_err_inc_path + '.in')
 copy_if_modified(esp_err_inc_path + '.in', esp_err_inc_path)
 
@@ -92,16 +89,16 @@ copy_if_modified(esp_err_inc_path + '.in', esp_err_inc_path)
 # (Note: this is in a function as it needs to access configuration to get the language)
 def generate_version_specific_includes(app):
     print("Generating version-specific includes...")
-    version_tmpdir = '{}/version_inc'.format(builddir)
-    call_with_python('../gen-version-specific-includes.py {} {}'.format(app.config.language, version_tmpdir))
-    copy_if_modified(version_tmpdir, '{}/inc'.format(builddir))
+    version_tmpdir = f'{builddir}/version_inc'
+    call_with_python(f'../gen-version-specific-includes.py {app.config.language} {version_tmpdir}')
+    copy_if_modified(version_tmpdir, f'{builddir}/inc')
 
 # Generate toolchain download links
 print("Generating toolchain download links")
 base_url = 'https://dl.espressif.com/dl/'
-toolchain_tmpdir = '{}/toolchain_inc'.format(builddir)
-call_with_python('../gen-toolchain-links.py ../../tools/toolchain_versions.mk {} {}'.format(base_url, toolchain_tmpdir))
-copy_if_modified(toolchain_tmpdir, '{}/inc'.format(builddir))
+toolchain_tmpdir = f'{builddir}/toolchain_inc'
+call_with_python(f'../gen-toolchain-links.py ../../tools/toolchain_versions.mk {base_url} {toolchain_tmpdir}')
+copy_if_modified(toolchain_tmpdir, f'{builddir}/inc')
 
 # http://stackoverflow.com/questions/12772927/specifying-an-online-image-in-sphinx-restructuredtext-format
 # 
@@ -176,7 +173,7 @@ version = run_cmd_get_output('git describe')
 # The full version, including alpha/beta/rc tags.
 # If needed, nearest tag is returned by 'git describe --abbrev=0'.
 release = version
-print('Version: {0}  Release: {1}'.format(version, release))
+print(f'Version: {version}  Release: {release}')
 
 # There are two options for replacing |today|: either, you set today to some
 # non-false value, then it is used:
@@ -315,8 +312,8 @@ latex_elements = {
 # (source start file, target name, title,
 #  author, documentclass [howto, manual, or own class]).
 latex_documents = [
-  ('index', 'ReadtheDocsTemplate.tex', u'ESP8266 RTOS SDK User Manual',
-   u'', 'manual'),
+  ('index', 'ReadtheDocsTemplate.tex', 'ESP8266 RTOS SDK User Manual',
+   '', 'manual'),
 ]
 
 # The name of an image file (relative to this directory) to place at the top of
@@ -345,8 +342,8 @@ latex_documents = [
 # One entry per manual page. List of tuples
 # (source start file, name, description, authors, manual section).
 man_pages = [
-    ('index', 'readthedocstemplate', u'ESP8266 RTOS SDK User Manual',
-     [u''], 1)
+    ('index', 'readthedocstemplate', 'ESP8266 RTOS SDK User Manual',
+     [''], 1)
 ]
 
 # If true, show URL addresses after external links.
@@ -359,8 +356,8 @@ man_pages = [
 # (source start file, target name, title, author,
 #  dir menu entry, description, category)
 texinfo_documents = [
-  ('index', 'ReadtheDocsTemplate', u'ESP8266 RTOS SDK User Manual',
-   u'', 'ReadtheDocsTemplate', 'One line description of project.',
+  ('index', 'ReadtheDocsTemplate', 'ESP8266 RTOS SDK User Manual',
+   '', 'ReadtheDocsTemplate', 'One line description of project.',
    'Miscellaneous'),
 ]
 

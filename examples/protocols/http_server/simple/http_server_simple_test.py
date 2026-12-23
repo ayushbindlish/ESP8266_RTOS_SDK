@@ -14,11 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from __future__ import division
-from __future__ import print_function
-from __future__ import unicode_literals
-from builtins import range
-import imp
+import importlib.util
 import re
 import os
 import sys
@@ -42,7 +38,9 @@ import Utility
 
 # Import client module
 expath = os.path.dirname(os.path.realpath(__file__))
-client = imp.load_source("client", expath + "/scripts/client.py")
+spec = importlib.util.spec_from_file_location("client", expath + "/scripts/client.py")
+client = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(client)
 
 @IDF.idf_example_test(env_tag="Example_WIFI")
 def test_examples_protocol_http_server_simple(env, extra_data):
@@ -52,7 +50,7 @@ def test_examples_protocol_http_server_simple(env, extra_data):
     # Get binary file
     binary_file = os.path.join(dut1.app.binary_path, "simple.bin")
     bin_size = os.path.getsize(binary_file)
-    IDF.log_performance("http_server_bin_size", "{}KB".format(bin_size//1024))
+    IDF.log_performance("http_server_bin_size", f"{bin_size//1024}KB")
     IDF.check_performance("http_server_bin_size", bin_size//1024)
 
     # Upload binary and start testing

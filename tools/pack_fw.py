@@ -25,8 +25,6 @@ __version__ = "1.0.2"
 
 FLASH_SECTOR_SIZE = 0x1000
 
-PYTHON2 = sys.version_info[0] < 3
-
 def esp8266_crc32(data):
     """
     CRC32 algorithm used by 8266 SDK bootloader (and gen_appbin.py).
@@ -46,7 +44,7 @@ def version(args):
 class proc_addr_file(argparse.Action):
     """ Custom parser class for the address/filename pairs passed as arguments """
     def __init__(self, option_strings, dest, nargs='+', **kwargs):
-        super(proc_addr_file, self).__init__(option_strings, dest, nargs, **kwargs)
+        super().__init__(option_strings, dest, nargs, **kwargs)
 
     def __call__(self, parser, namespace, values, option_string=None):
         pairs = []
@@ -62,7 +60,7 @@ class proc_addr_file(argparse.Action):
             if 'ota_data_initial.bin' not in values[i + 1]:
                 try:
                     argfile = open(values[i + 1], 'rb')
-                except IOError as e:
+                except OSError as e:
                     raise argparse.ArgumentError(self, e)
                 pairs.append((address, argfile))
 
@@ -75,7 +73,7 @@ class proc_addr_file(argparse.Action):
             sector_start = address & ~(FLASH_SECTOR_SIZE - 1)
             sector_end = ((address + size + FLASH_SECTOR_SIZE - 1) & ~(FLASH_SECTOR_SIZE - 1)) - 1
             if sector_start < end:
-                message = 'Detected overlap at address: 0x%x for file: %s' % (address, argfile.name)
+                message = 'Detected overlap at address: 0x{:x} for file: {}'.format(address, argfile.name)
                 raise argparse.ArgumentError(self, message)
             end = sector_end
         setattr(namespace, self.dest, pairs)
@@ -85,7 +83,7 @@ def pack3(args):
 
     try:
         output_file = open(args.output, "w+")
-    except IOError as e:
+    except OSError as e:
         print(e)
 
     end_addr = None
@@ -107,15 +105,15 @@ def pack3(args):
             prev_addr = address
             prec_file = argfile.name
             end_addr = address + argfile.tell()
-            if app_offset is not 0:
+            if app_offset != 0:
                 raise Exception('Partition %s can be put behind %s'%(argfile.name, args.app))
             else:
                 if args.app in argfile.name:
                     app_offset = address - 0x1000
-        except IOError as e:
+        except OSError as e:
             raise e
 
-    if app_offset is 0:
+    if app_offset == 0:
         raise Exception('Failed to find application binary %s in all arguments'%args.app)
 
     crc32 = esp8266_crc32(fw_data)
@@ -124,7 +122,7 @@ def pack3(args):
     try:
         output_file.write(fw_data)
         output_file.close()
-    except IOError as e:
+    except OSError as e:
         raise e
 
 def main():
@@ -159,12 +157,6 @@ def main():
         sys.exit(1)
 
     operation_func = globals()[args.operation]
-
-    if PYTHON2:
-        # This function is depreciated in Python3
-        operation_args = inspect.getargspec(operation_func).args
-    else:
-        operation_args = inspect.getfullargspec(operation_func).args
 
     operation_func(args)
 

@@ -20,9 +20,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-from __future__ import print_function
-from __future__ import unicode_literals
-from __future__ import division
 import argparse
 import collections
 import json
@@ -132,7 +129,7 @@ def load_sections(map_file):
                 "object_file": os.path.basename(m.group("object_file")),
                 "sym_name": sym_name,
             }
-            source["file"] = "%s:%s" % (source["archive"], source["object_file"])
+            source["file"] = "{}:{}".format(source["archive"], source["object_file"])
             section["sources"] += [source]
 
         # In some cases the section name appears on the previous line, back it up in here

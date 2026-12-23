@@ -18,12 +18,13 @@ import argparse
 import os
 import sys
 
+from importlib.metadata import version
+
 try:
-    import pkg_resources
-except Exception:
-    print('pkg_resources cannot be imported probably because the pip package is not installed and/or using a '
-          'legacy Python interpreter. Please refer to the Get Started section of the ESP-IDF Programming Guide for '
-          'setting up the required packages.')
+    from packaging.requirements import Requirement
+except ImportError:
+    print('The Python package "packaging" is not installed. Please refer to the Get Started section of the ESP-IDF '
+          'Programming Guide for setting up the required packages.')
     sys.exit(1)
 
 
@@ -54,10 +55,15 @@ if __name__ == "__main__":
     not_satisfied = []
     with open(args.requirements) as f:
         for line in f:
-            line = line.strip()
+            line = line.split('#')[0].strip()
+            if not line:
+                continue
             try:
-                pkg_resources.require(line)
+                requirement = Requirement(line)
+                satisfied = requirement.specifier.contains(version(requirement.name), prereleases=True)
             except Exception:
+                satisfied = False
+            if not satisfied:
                 not_satisfied.append(line)
 
     if len(not_satisfied) > 0:
@@ -90,7 +96,7 @@ if __name__ == "__main__":
                     continue
                 elif requirement.startswith('setuptools'):
                     print("Please run the following command to install MSYS2's MINGW Python setuptools package:")
-                    print("pacman -S mingw-w64-i686-python{}-setuptools".format(sys.version_info[0],))
+                    print(f"pacman -S mingw-w64-i686-python{sys.version_info[0]}-setuptools")
                     continue
         else:
             print('Please refer to the Get Started section of the ESP-IDF Programming Guide for setting up the required'
@@ -101,4 +107,4 @@ if __name__ == "__main__":
                         escape_backslash(args.requirements)))
         sys.exit(1)
 
-    print('Python requirements from {} are satisfied.'.format(args.requirements))
+    print(f'Python requirements from {args.requirements} are satisfied.')

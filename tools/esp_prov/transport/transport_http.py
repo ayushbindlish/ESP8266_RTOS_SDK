@@ -13,8 +13,7 @@
 # limitations under the License.
 #
 
-from __future__ import print_function
-from future.utils import tobytes
+from esp_prov_utils import tobytes
 
 import socket
 import http.client

@@ -19,11 +19,6 @@ The test env Example_ShieldBox do need the following config::
     apc_ip: "192.168.1.88"
     pc_nic: "eth0"
 """
-from __future__ import division
-from __future__ import unicode_literals
-from builtins import str
-from builtins import range
-from builtins import object
 import re
 import os
 import time
@@ -55,7 +50,7 @@ CONFIG_NAME_PATTERN = re.compile(r"sdkconfig\.ci\.(.+)")
 BEST_PERFORMANCE_CONFIG = "99"
 
 
-class TestResult(object):
+class TestResult:
     """ record, analysis test result and convert data to output format """
 
     PC_BANDWIDTH_LOG_PATTERN = re.compile(r"(\d+).0\s*-\s*(\d+).0\s+sec\s+[\d.]+\s+MBytes\s+([\d.]+)\s+Mbits/sec")
@@ -211,13 +206,13 @@ class TestResult(object):
             data_list = [self._convert_to_draw_format(data[_ap_ssid], _ap_ssid)
                          for _ap_ssid in ap_ssid]
         else:
-            file_name = "ThroughputVs{}_{}_{}_{}.png".format(type_name, self.proto, self.direction, ap_ssid)
+            file_name = f"ThroughputVs{type_name}_{self.proto}_{self.direction}_{ap_ssid}.png"
             data_list = [self._convert_to_draw_format(data[ap_ssid], ap_ssid)]
 
         LineChart.draw_line_chart(os.path.join(path, file_name),
-                                  "Throughput Vs {} ({} {})".format(type_name, self.proto, self.direction),
+                                  f"Throughput Vs {type_name} ({self.proto} {self.direction})",
                                   "Throughput (Mbps)",
-                                  "{} (dbm)".format(type_name),
+                                  f"{type_name} (dbm)",
                                   data_list)
         return file_name
 
@@ -228,11 +223,11 @@ class TestResult(object):
         :return: file_name
         """
         if isinstance(ap_ssid, list):
-            file_name = "AttVsRSSI_{}.png".format(hash(ap_ssid)[:6])
+            file_name = f"AttVsRSSI_{hash(ap_ssid)[:6]}.png"
             data_list = [self._convert_to_draw_format(self.att_rssi_map[_ap_ssid], _ap_ssid)
                          for _ap_ssid in ap_ssid]
         else:
-            file_name = "AttVsRSSI_{}.png".format(ap_ssid)
+            file_name = f"AttVsRSSI_{ap_ssid}.png"
             data_list = [self._convert_to_draw_format(self.att_rssi_map[ap_ssid], ap_ssid)]
         LineChart.draw_line_chart(os.path.join(path, file_name),
                                   "Att Vs RSSI",
@@ -260,15 +255,15 @@ class TestResult(object):
                                                    "Fail" if self.error_list else "Success")
             ret += "Performance for each AP:\r\n"
             for ap_ssid in self.throughput_by_att:
-                ret += "[{}]: {:.02f} Mbps\r\n".format(ap_ssid, max(self.throughput_by_att[ap_ssid].values()))
+                ret += f"[{ap_ssid}]: {max(self.throughput_by_att[ap_ssid].values()):.02f} Mbps\r\n"
             if self.heap_size != INVALID_HEAP_SIZE:
-                ret += "Minimum heap size: {}".format(self.heap_size)
+                ret += f"Minimum heap size: {self.heap_size}"
         else:
             ret = ""
         return ret
 
 
-class IperfTestUtility(object):
+class IperfTestUtility:
     """ iperf test implementation """
 
     def __init__(self, dut, config_name, ap_ssid, ap_password,
@@ -306,17 +301,17 @@ class IperfTestUtility(object):
             pass
         self.dut.write("restart")
         self.dut.expect("esp32>")
-        self.dut.write("scan {}".format(self.ap_ssid))
+        self.dut.write(f"scan {self.ap_ssid}")
         for _ in range(SCAN_RETRY_COUNT):
             try:
-                rssi = int(self.dut.expect(re.compile(r"\[{}]\[rssi=(-\d+)]".format(self.ap_ssid)),
+                rssi = int(self.dut.expect(re.compile(fr"\[{self.ap_ssid}]\[rssi=(-\d+)]"),
                                            timeout=SCAN_TIMEOUT)[0])
                 break
             except DUT.ExpectTimeout:
                 continue
         else:
             raise AssertionError("Failed to scan AP")
-        self.dut.write("sta {} {}".format(self.ap_ssid, self.ap_password))
+        self.dut.write(f"sta {self.ap_ssid} {self.ap_password}")
         dut_ip = self.dut.expect(re.compile(r"sta ip: ([\d.]+), mask: ([\d.]+), gw: ([\d.]+)"))[0]
         return dut_ip, rssi
 
@@ -338,12 +333,12 @@ class IperfTestUtility(object):
                     process = subprocess.Popen(["iperf", "-s", "-B", self.pc_nic_ip,
                                                 "-t", str(TEST_TIME), "-i", "1", "-f", "m"],
                                                stdout=f, stderr=f)
-                    self.dut.write("iperf -c {} -i 1 -t {}".format(self.pc_nic_ip, TEST_TIME))
+                    self.dut.write(f"iperf -c {self.pc_nic_ip} -i 1 -t {TEST_TIME}")
                 else:
                     process = subprocess.Popen(["iperf", "-s", "-u", "-B", self.pc_nic_ip,
                                                 "-t", str(TEST_TIME), "-i", "1", "-f", "m"],
                                                stdout=f, stderr=f)
-                    self.dut.write("iperf -c {} -u -i 1 -t {}".format(self.pc_nic_ip, TEST_TIME))
+                    self.dut.write(f"iperf -c {self.pc_nic_ip} -u -i 1 -t {TEST_TIME}")
 
                 for _ in range(TEST_TIMEOUT):
                     if process.poll() is not None:
@@ -352,17 +347,17 @@ class IperfTestUtility(object):
                 else:
                     process.terminate()
 
-            with open(PC_IPERF_TEMP_LOG_FILE, "r") as f:
+            with open(PC_IPERF_TEMP_LOG_FILE) as f:
                 pc_raw_data = server_raw_data = f.read()
         else:
             with open(PC_IPERF_TEMP_LOG_FILE, "w") as f:
                 if proto == "tcp":
-                    self.dut.write("iperf -s -i 1 -t {}".format(TEST_TIME))
+                    self.dut.write(f"iperf -s -i 1 -t {TEST_TIME}")
                     process = subprocess.Popen(["iperf", "-c", dut_ip,
                                                 "-t", str(TEST_TIME), "-f", "m"],
                                                stdout=f, stderr=f)
                 else:
-                    self.dut.write("iperf -s -u -i 1 -t {}".format(TEST_TIME))
+                    self.dut.write(f"iperf -s -u -i 1 -t {TEST_TIME}")
                     process = subprocess.Popen(["iperf", "-c", dut_ip, "-u", "-b", "100M",
                                                 "-t", str(TEST_TIME), "-f", "m"],
                                                stdout=f, stderr=f)
@@ -375,14 +370,14 @@ class IperfTestUtility(object):
                     process.terminate()
 
             server_raw_data = self.dut.read()
-            with open(PC_IPERF_TEMP_LOG_FILE, "r") as f:
+            with open(PC_IPERF_TEMP_LOG_FILE) as f:
                 pc_raw_data = f.read()
 
         # save PC iperf logs to console
         with open(self.pc_iperf_log_file, "a+") as f:
             f.write("## [{}] `{}`\r\n##### {}"
                     .format(self.config_name,
-                            "{}_{}".format(proto, direction),
+                            f"{proto}_{direction}",
                             time.strftime("%m-%d %H:%M:%S", time.localtime(time.time()))))
             f.write('\r\n```\r\n\r\n' + pc_raw_data + '\r\n```\r\n')
         self.dut.write("heap")
@@ -403,14 +398,14 @@ class IperfTestUtility(object):
         heap_size = INVALID_HEAP_SIZE
         try:
             server_raw_data, rssi, heap_size = self._test_once(proto, direction)
-            throughput = self._save_test_result("{}_{}".format(proto, direction),
+            throughput = self._save_test_result(f"{proto}_{direction}",
                                                 server_raw_data, atten_val,
                                                 rssi, heap_size)
             Utility.console_log("[{}][{}_{}][{}][{}]: {:.02f}"
                                 .format(self.config_name, proto, direction, rssi, self.ap_ssid, throughput))
         except Exception as e:
-            self._save_test_result("{}_{}".format(proto, direction), "", atten_val, rssi, heap_size)
-            Utility.console_log("Failed during test: {}".format(e))
+            self._save_test_result(f"{proto}_{direction}", "", atten_val, rssi, heap_size)
+            Utility.console_log(f"Failed during test: {e}")
 
     def run_all_cases(self, atten_val):
         """
@@ -434,8 +429,8 @@ class IperfTestUtility(object):
         self.dut.expect("esp32>")
         for _ in range(WAIT_AP_POWER_ON_TIMEOUT // SCAN_TIMEOUT):
             try:
-                self.dut.write("scan {}".format(self.ap_ssid))
-                self.dut.expect(re.compile(r"\[{}]\[rssi=(-\d+)]".format(self.ap_ssid)),
+                self.dut.write(f"scan {self.ap_ssid}")
+                self.dut.expect(re.compile(fr"\[{self.ap_ssid}]\[rssi=(-\d+)]"),
                                 timeout=SCAN_TIMEOUT)
                 ret = True
                 break
@@ -463,7 +458,7 @@ def test_wifi_throughput_with_different_configs(env, extra_data):
     config_names_raw = subprocess.check_output(["ls", os.path.dirname(os.path.abspath(__file__))])
     config_names = CONFIG_NAME_PATTERN.findall(config_names_raw)
     if not config_names:
-        raise ValueError("no configs found in {}".format(os.path.dirname(__file__)))
+        raise ValueError(f"no configs found in {os.path.dirname(__file__)}")
 
     test_result = dict()
     sdkconfig_files = dict()
@@ -471,7 +466,7 @@ def test_wifi_throughput_with_different_configs(env, extra_data):
     for config_name in config_names:
         # 1. get the config
         sdkconfig_files[config_name] = os.path.join(os.path.dirname(__file__),
-                                                    "sdkconfig.ci.{}".format(config_name))
+                                                    f"sdkconfig.ci.{config_name}")
 
         # 2. get DUT and download
         dut = env.get_dut("iperf", "examples/wifi/iperf", dut_class=ttfw_idf.ESP32DUT,
@@ -600,16 +595,16 @@ def test_wifi_throughput_basic(env, extra_data):
     # 4. log performance and compare with pass standard
     performance_items = []
     for throughput_type in test_result:
-        ttfw_idf.log_performance("{}_throughput".format(throughput_type),
-                                 "{:.02f} Mbps".format(test_result[throughput_type].get_best_throughput()))
-        performance_items.append(["{}_throughput".format(throughput_type),
-                                  "{:.02f} Mbps".format(test_result[throughput_type].get_best_throughput())])
+        ttfw_idf.log_performance(f"{throughput_type}_throughput",
+                                 f"{test_result[throughput_type].get_best_throughput():.02f} Mbps")
+        performance_items.append([f"{throughput_type}_throughput",
+                                  f"{test_result[throughput_type].get_best_throughput():.02f} Mbps"])
 
     # 5. save to report
     TinyFW.JunitReport.update_performance(performance_items)
     # do check after logging, otherwise test will exit immediately if check fail, some performance can't be logged.
     for throughput_type in test_result:
-        ttfw_idf.check_performance("{}_throughput".format(throughput_type),
+        ttfw_idf.check_performance(f"{throughput_type}_throughput",
                                    test_result[throughput_type].get_best_throughput())
 
     env.close_dut("iperf")

@@ -16,7 +16,6 @@
 # this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
 # Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
-from __future__ import division, print_function
 
 import argparse
 import base64
@@ -107,22 +106,11 @@ def stub_and_esp32_function_only(func):
     return check_supported_function(func, lambda o: o.IS_STUB or o.CHIP_NAME == "ESP32")
 
 
-PYTHON2 = sys.version_info[0] < 3  # True if on pre-Python 3
 
 # Function to return nth byte of a bitstring
-# Different behaviour on Python 2 vs 3
-if PYTHON2:
-    def byte(bitstr, index):
-        return ord(bitstr[index])
-else:
-    def byte(bitstr, index):
-        return bitstr[index]
+def byte(bitstr, index):
+    return bitstr[index]
 
-# Provide a 'basestring' class on Python 3
-try:
-    basestring
-except NameError:
-    basestring = str
 
 
 def esp8266_function_only(func):
@@ -130,7 +118,7 @@ def esp8266_function_only(func):
     return check_supported_function(func, lambda o: o.CHIP_NAME == "ESP8266")
 
 
-class ESPLoader(object):
+class ESPLoader:
     """ Base class providing access to ESP ROM & software stub bootloaders.
     Subclasses provide ESP8266 & ESP32 specific functionality.
 
@@ -208,7 +196,7 @@ class ESPLoader(object):
         with ones which throw NotImplementedInROMError().
 
         """
-        if isinstance(port, basestring):
+        if isinstance(port, str):
             self._port = serial.serial_for_url(port)
         else:
             self._port = port
@@ -223,7 +211,7 @@ class ESPLoader(object):
     def _set_port_baudrate(self, baud):
         try:
             self._port.baudrate = baud
-        except IOError:
+        except OSError:
             raise FatalError("Failed to set baud rate %d. The driver may not support this rate." % baud)
 
     @staticmethod
@@ -446,7 +434,7 @@ class ESPLoader(object):
                     return
         finally:
             print('')  # end 'Connecting...' line
-        raise FatalError('Failed to connect to %s: %s' % (self.CHIP_NAME, last_error))
+        raise FatalError('Failed to connect to {}: {}'.format(self.CHIP_NAME, last_error))
 
     """ Read memory address in target """
     def read_reg(self, addr):
@@ -691,7 +679,7 @@ class ESPLoader(object):
         expected_digest = hexify(digest_frame).upper()
         digest = hashlib.md5(data).hexdigest().upper()
         if digest != expected_digest:
-            raise FatalError('Digest mismatch: expected %s, got %s' % (expected_digest, digest))
+            raise FatalError('Digest mismatch: expected {}, got {}'.format(expected_digest, digest))
         return data
 
     def flash_spi_attach(self, hspi_arg):
@@ -956,7 +944,7 @@ class ESP8266ROM(ESPLoader):
 
     def flash_spi_attach(self, hspi_arg):
         if self.IS_STUB:
-            super(ESP8266ROM, self).flash_spi_attach(hspi_arg)
+            super().flash_spi_attach(hspi_arg)
         else:
             # ESP8266 ROM has no flash_spi_attach command in serial protocol,
             # but flash_begin will do it
@@ -965,7 +953,7 @@ class ESP8266ROM(ESPLoader):
     def flash_set_parameters(self, size):
         # not implemented in ROM, but OK to silently skip for ROM
         if self.IS_STUB:
-            super(ESP8266ROM, self).flash_set_parameters(size)
+            super().flash_set_parameters(size)
 
     def chip_id(self):
         """ Read Chip ID from efuse - the equivalent of the SDK system_get_chip_id() function """
@@ -1174,7 +1162,7 @@ class ESP32StubLoader(ESP32ROM):
 ESP32ROM.STUB_CLASS = ESP32StubLoader
 
 
-class ESPBOOTLOADER(object):
+class ESPBOOTLOADER:
     """ These are constants related to software ESP bootloader, working with 'v2' image files """
 
     # First byte of the "v2" application image
@@ -1204,7 +1192,7 @@ def LoadFirmwareImage(chip, filename):
                 raise FatalError("Invalid image magic number: %d" % magic)
 
 
-class ImageSegment(object):
+class ImageSegment:
     """ Wrapper class for a segment in an ESP image
     (very similar to a section in an ELFImage also) """
     def __init__(self, addr, data, file_offs=None):
@@ -1232,7 +1220,7 @@ class ImageSegment(object):
         return result
 
     def __repr__(self):
-        r = "len 0x%05x load 0x%08x" % (len(self.data), self.addr)
+        r = "len 0x{:05x} load 0x{:08x}".format(len(self.data), self.addr)
         if self.file_offs is not None:
             r += " file_offs 0x%08x" % (self.file_offs)
         return r
@@ -1245,14 +1233,14 @@ class ELFSection(ImageSegment):
     """ Wrapper class for a section in an ELF image, has a section
     name as well as the common properties of an ImageSegment. """
     def __init__(self, name, addr, data):
-        super(ELFSection, self).__init__(addr, data)
+        super().__init__(addr, data)
         self.name = name.decode("utf-8")
 
     def __repr__(self):
-        return "%s %s" % (self.name, super(ELFSection, self).__repr__())
+        return "{} {}".format(self.name, super().__repr__())
 
 
-class BaseFirmwareImage(object):
+class BaseFirmwareImage:
     SEG_HEADER_LEN = 8
 
     """ Base class with common firmware image functions """
@@ -1342,7 +1330,7 @@ class ESP8266ROMFirmwareImage(BaseFirmwareImage):
     ROM_LOADER = ESP8266ROM
 
     def __init__(self, load_file=None):
-        super(ESP8266ROMFirmwareImage, self).__init__()
+        super().__init__()
         self.flash_mode = 0
         self.flash_size_freq = 0
         self.version = 1
@@ -1368,7 +1356,7 @@ class ESP8266ROMFirmwareImage(BaseFirmwareImage):
         # IROM data goes in its own plain binary file
         irom_segment = self.get_irom_segment()
         if irom_segment is not None:
-            with open("%s0x%05x.bin" % (basename, irom_segment.addr - ESP8266ROM.IROM_MAP_START), "wb") as f:
+            with open("{}0x{:05x}.bin".format(basename, irom_segment.addr - ESP8266ROM.IROM_MAP_START), "wb") as f:
                 f.write(irom_segment.data)
 
         # everything but IROM goes at 0x00000 in an image file
@@ -1389,7 +1377,7 @@ class ESP8266V2FirmwareImage(BaseFirmwareImage):
     ROM_LOADER = ESP8266ROM
 
     def __init__(self, load_file=None):
-        super(ESP8266V2FirmwareImage, self).__init__()
+        super().__init__()
         self.version = 2
         if load_file is not None:
             segments = self.load_common_header(load_file, ESPBOOTLOADER.IMAGE_V2_MAGIC)
@@ -1434,7 +1422,7 @@ class ESP8266V2FirmwareImage(BaseFirmwareImage):
             irom_offs = irom_segment.addr - ESP8266ROM.IROM_MAP_START
         else:
             irom_offs = 0
-        return "%s-0x%05x.bin" % (os.path.splitext(input_file)[0],
+        return "{}-0x{:05x}.bin".format(os.path.splitext(input_file)[0],
                                   irom_offs & ~(ESPLoader.FLASH_SECTOR_SIZE - 1))
 
     def save(self, filename):
@@ -1483,7 +1471,7 @@ class ESP8266V3FirmwareImage(BaseFirmwareImage):
     EXTENDED_HEADER_STRUCT_FMT = "B" * 16
 
     def __init__(self, load_file=None):
-        super(ESP8266V3FirmwareImage, self).__init__()
+        super().__init__()
         self.flash_mode = 0
         self.flash_size_freq = 0
         self.version = 1
@@ -1706,7 +1694,7 @@ class ESP32FirmwareImage(BaseFirmwareImage):
     EXTENDED_HEADER_STRUCT_FMT = "B" * 16
 
     def __init__(self, load_file=None):
-        super(ESP32FirmwareImage, self).__init__()
+        super().__init__()
         self.flash_mode = 0
         self.flash_size_freq = 0
         self.version = 1
@@ -1883,7 +1871,7 @@ class ESP32FirmwareImage(BaseFirmwareImage):
         save_file.write(packed)
 
 
-class ELFFile(object):
+class ELFFile:
     SEC_TYPE_PROGBITS = 0x01
     SEC_TYPE_STRTAB = 0x03
 
@@ -1910,14 +1898,14 @@ class ELFFile(object):
              _ehsize, _phentsize,_phnum, shentsize,
              shnum,shstrndx) = struct.unpack("<16sHHLLLLLHHHHHH", f.read(LEN_FILE_HEADER))
         except struct.error as e:
-            raise FatalError("Failed to read a valid ELF header from %s: %s" % (self.name, e))
+            raise FatalError("Failed to read a valid ELF header from {}: {}".format(self.name, e))
 
         if byte(ident, 0) != 0x7f or ident[1:4] != b'ELF':
             raise FatalError("%s has invalid ELF magic header" % self.name)
         if machine != 0x5e:
-            raise FatalError("%s does not appear to be an Xtensa ELF file. e_machine=%04x" % (self.name, machine))
+            raise FatalError("{} does not appear to be an Xtensa ELF file. e_machine={:04x}".format(self.name, machine))
         if shentsize != self.LEN_SEC_HEADER:
-            raise FatalError("%s has unexpected section header entry size 0x%x (not 0x28)" % (self.name, shentsize, self.LEN_SEC_HEADER))
+            raise FatalError("{} has unexpected section header entry size 0x{:x} (not 0x28)".format(self.name, shentsize, self.LEN_SEC_HEADER))
         if shnum == 0:
             raise FatalError("%s has 0 section headers" % (self.name))
         self._read_sections(f, shoff, shnum, shstrndx)
@@ -1929,7 +1917,7 @@ class ELFFile(object):
         if len(section_header) == 0:
             raise FatalError("No section header found at offset %04x in ELF file." % section_header_offs)
         if len(section_header) != (len_bytes):
-            raise FatalError("Only read 0x%x bytes from section header (expected 0x%x.) Truncated ELF file?" % (len(section_header), len_bytes))
+            raise FatalError("Only read 0x{:x} bytes from section header (expected 0x{:x}.) Truncated ELF file?".format(len(section_header), len_bytes))
 
         # walk through the section header and extract all sections
         section_header_offsets = range(0, len(section_header), self.LEN_SEC_HEADER)
@@ -2044,13 +2032,10 @@ def flash_size_bytes(size):
 
 def hexify(s, uppercase=True):
     format_str = '%02X' if uppercase else '%02x'
-    if not PYTHON2:
-        return ''.join(format_str % c for c in s)
-    else:
-        return ''.join(format_str % ord(c) for c in s)
+    return ''.join(format_str % c for c in s)
 
 
-class HexFormatter(object):
+class HexFormatter:
     """
     Wrapper class which takes binary data in its constructor
     and returns a hex string as it's __str__ method.
@@ -2117,12 +2102,12 @@ class NotImplementedInROMError(FatalError):
     is not implemented in the ROM bootloader.
     """
     def __init__(self, bootloader, func):
-        FatalError.__init__(self, "%s ROM does not support function %s." % (bootloader.CHIP_NAME, func.__name__))
+        FatalError.__init__(self, "{} ROM does not support function {}.".format(bootloader.CHIP_NAME, func.__name__))
 
 
 class NotSupportedError(FatalError):
     def __init__(self, esp, function_name):
-        FatalError.__init__(self, "Function %s is not supported for %s." % (function_name, esp.CHIP_NAME))
+        FatalError.__init__(self, "Function {} is not supported for {}.".format(function_name, esp.CHIP_NAME))
 
 # "Operation" commands, executable at command line. One function each
 #
@@ -2152,12 +2137,12 @@ def load_ram(esp, args):
 
 
 def read_mem(esp, args):
-    print('0x%08x = 0x%08x' % (args.address, esp.read_reg(args.address)))
+    print('0x{:08x} = 0x{:08x}'.format(args.address, esp.read_reg(args.address)))
 
 
 def write_mem(esp, args):
     esp.write_reg(args.address, args.value, args.mask, 0)
-    print('Wrote %08x, mask %08x to %08x' % (args.value, args.mask, args.address))
+    print('Wrote {:08x}, mask {:08x} to {:08x}'.format(args.value, args.mask, args.address))
 
 
 def dump_mem(esp, args):
@@ -2179,7 +2164,7 @@ def detect_flash_size(esp, args):
         size_id = flash_id >> 16
         args.flash_size = DETECTED_FLASH_SIZES.get(size_id)
         if args.flash_size is None:
-            print('Warning: Could not auto-detect Flash size (FlashID=0x%x, SizeID=0x%x), defaulting to 4MB' % (flash_id, size_id))
+            print('Warning: Could not auto-detect Flash size (FlashID=0x{:x}, SizeID=0x{:x}), defaulting to 4MB'.format(flash_id, size_id))
             args.flash_size = '4MB'
         else:
             print('Auto-detected Flash size:', args.flash_size)
@@ -2315,13 +2300,13 @@ def image_info(args):
         idx += 1
         print('Segment %d: %r' % (idx, seg))
     calc_checksum = image.calculate_checksum()
-    print('Checksum: %02x (%s)' % (image.checksum,
+    print('Checksum: {:02x} ({})'.format(image.checksum,
                                    'valid' if image.checksum == calc_checksum else 'invalid - calculated %02x' % calc_checksum))
     try:
         digest_msg = 'Not appended'
         if image.append_digest:
             is_valid = image.stored_digest == image.calc_digest
-            digest_msg = "%s (%s)" % (hexify(image.calc_digest).lower(),
+            digest_msg = "{} ({})".format(hexify(image.calc_digest).lower(),
                                       "valid" if is_valid else "invalid")
             print('Validation Hash: %s' % digest_msg)
     except AttributeError:
@@ -2373,7 +2358,7 @@ def read_mac(esp, args):
     mac = esp.read_mac()
 
     def print_mac(label, mac):
-        print('%s: %s' % (label, ':'.join(map(lambda x: '%02x' % x, mac))))
+        print('{}: {}'.format(label, ':'.join(map(lambda x: '%02x' % x, mac))))
     print_mac("MAC", mac)
 
 
@@ -2408,7 +2393,7 @@ def flash_id(esp, args):
     flash_id = esp.flash_id()
     print('Manufacturer: %02x' % (flash_id & 0xff))
     flid_lowbyte = (flash_id >> 16) & 0xFF
-    print('Device: %02x%02x' % ((flash_id >> 8) & 0xff, flid_lowbyte))
+    print('Device: {:02x}{:02x}'.format((flash_id >> 8) & 0xff, flid_lowbyte))
     print('Detected flash size: %s' % (DETECTED_FLASH_SIZES.get(flid_lowbyte, "Unknown")))
 
 
@@ -2461,10 +2446,7 @@ def verify_flash(esp, args):
         for d in diff:
             flash_byte = flash[d]
             image_byte = image[d]
-            if PYTHON2:
-                flash_byte = ord(flash_byte)
-                image_byte = ord(image_byte)
-            print('   %08x %02x %02x' % (address + d, flash_byte, image_byte))
+            print('   {:08x} {:02x} {:02x}'.format(address + d, flash_byte, image_byte))
     if differences:
         raise FatalError("Verify failed.")
 
@@ -2708,11 +2690,7 @@ def main():
 
     operation_func = globals()[args.operation]
 
-    if PYTHON2:
-        # This function is depreciated in Python3
-        operation_args = inspect.getargspec(operation_func).args
-    else:
-        operation_args = inspect.getfullargspec(operation_func).args
+    operation_args = inspect.getfullargspec(operation_func).args
 
     if operation_args[0] == 'esp':  # operation function takes an ESPLoader connection object
         if args.before != "no_reset_no_sync":
@@ -2737,7 +2715,7 @@ def main():
         except FatalError as err:
             if args.port is not None:
                 raise
-            print("%s failed to connect: %s" % (args.port, err))
+            print("{} failed to connect: {}".format(args.port, err))
             esp = None
         if esp is None:
             raise FatalError("All of the %d available serial ports could not connect to a Espressif device." % len(ser_list))
@@ -2810,7 +2788,7 @@ def expand_file_arguments():
     for arg in sys.argv:
         if arg.startswith("@"):
             expanded = True
-            with open(arg[1:],"r") as f:
+            with open(arg[1:]) as f:
                 for line in f.readlines():
                     new_args += shlex.split(line)
         else:
@@ -2826,7 +2804,7 @@ class FlashSizeAction(argparse.Action):
     (At next major relase, remove deprecated sizes and this can become a 'normal' choices= argument again.)
     """
     def __init__(self, option_strings, dest, nargs=1, auto_detect=False, **kwargs):
-        super(FlashSizeAction, self).__init__(option_strings, dest, nargs, **kwargs)
+        super().__init__(option_strings, dest, nargs, **kwargs)
         self._auto_detect = auto_detect
 
     def __call__(self, parser, namespace, values, option_string=None):
@@ -2851,7 +2829,7 @@ class FlashSizeAction(argparse.Action):
         if self._auto_detect:
             known_sizes['detect'] = 'detect'
         if value not in known_sizes:
-            raise argparse.ArgumentError(self, '%s is not a known flash size. Known sizes: %s' % (value, ", ".join(known_sizes.keys())))
+            raise argparse.ArgumentError(self, '{} is not a known flash size. Known sizes: {}'.format(value, ", ".join(known_sizes.keys())))
         setattr(namespace, self.dest, value)
 
 
@@ -2886,7 +2864,7 @@ class SpiConnectionAction(argparse.Action):
 class AddrFilenamePairAction(argparse.Action):
     """ Custom parser class for the address/filename pairs passed as arguments """
     def __init__(self, option_strings, dest, nargs='+', **kwargs):
-        super(AddrFilenamePairAction, self).__init__(option_strings, dest, nargs, **kwargs)
+        super().__init__(option_strings, dest, nargs, **kwargs)
 
     def __call__(self, parser, namespace, values, option_string=None):
         # validate pair arguments
@@ -2898,7 +2876,7 @@ class AddrFilenamePairAction(argparse.Action):
                 raise argparse.ArgumentError(self,'Address "%s" must be a number' % values[i])
             try:
                 argfile = open(values[i + 1], 'rb')
-            except IOError as e:
+            except OSError as e:
                 raise argparse.ArgumentError(self, e)
             except IndexError:
                 raise argparse.ArgumentError(self,'Must be pairs of an address and the binary filename to write there')
@@ -2913,7 +2891,7 @@ class AddrFilenamePairAction(argparse.Action):
             sector_start = address & ~(ESPLoader.FLASH_SECTOR_SIZE - 1)
             sector_end = ((address + size + ESPLoader.FLASH_SECTOR_SIZE - 1) & ~(ESPLoader.FLASH_SECTOR_SIZE - 1)) - 1
             if sector_start < end:
-                message = 'Detected overlap at address: 0x%x for file: %s' % (address, argfile.name)
+                message = 'Detected overlap at address: 0x{:x} for file: {}'.format(address, argfile.name)
                 raise argparse.ArgumentError(self, message)
             end = sector_end
         setattr(namespace, self.dest, pairs)

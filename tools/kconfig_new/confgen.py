@@ -20,7 +20,6 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-from __future__ import print_function
 import argparse
 import fnmatch
 import json
@@ -39,7 +38,7 @@ if "IDF_CMAKE" not in os.environ:
     os.environ["IDF_CMAKE"] = ""
 
 
-class DeprecatedOptions(object):
+class DeprecatedOptions:
     _REN_FILE = 'sdkconfig.rename'
     _DEP_OP_BEGIN = '# Deprecated options for backward compatibility'
     _DEP_OP_END = '# End of deprecated options'
@@ -52,7 +51,7 @@ class DeprecatedOptions(object):
         self.r_dic, self.rev_r_dic = self._parse_replacements(path_rename_files, ignore_dirs)
 
         # note the '=' at the end of regex for not getting partial match of configs
-        self._RE_CONFIG = re.compile(r'{}(\w+)='.format(self.config_prefix))
+        self._RE_CONFIG = re.compile(fr'{self.config_prefix}(\w+)=')
 
     def _parse_replacements(self, repl_dir, ignore_dirs):
         rep_dic = {}
@@ -69,7 +68,7 @@ class DeprecatedOptions(object):
                 rep_path = os.path.join(root, filename)
 
                 if rep_path.startswith(ignore_dirs):
-                    print('Ignoring: {}'.format(rep_path))
+                    print(f'Ignoring: {rep_path}')
                     continue
 
                 with open(rep_path) as f_rep:
@@ -79,7 +78,7 @@ class DeprecatedOptions(object):
                             # empty line or comment
                             continue
                         if len(sp_line) != 2 or not all(x.startswith(self.config_prefix) for x in sp_line):
-                            raise RuntimeError('Syntax error in {} (line {})'.format(rep_path, line_number))
+                            raise RuntimeError(f'Syntax error in {rep_path} (line {line_number})')
                         if sp_line[0] in rep_dic:
                             raise RuntimeError('Error in {} (line {}): Replacement {} exist for {} and new '
                                                'replacement {} is defined'.format(rep_path, line_number,
@@ -99,7 +98,7 @@ class DeprecatedOptions(object):
 
     def replace(self, sdkconfig_in, sdkconfig_out):
         replace_enabled = True
-        with open(sdkconfig_in, 'r') as f_in, open(sdkconfig_out, 'w') as f_out:
+        with open(sdkconfig_in) as f_in, open(sdkconfig_out, 'w') as f_out:
             for line_num, line in enumerate(f_in, start=1):
                 if self._RE_DEP_OP_BEGIN.search(line):
                     replace_enabled = False
@@ -111,7 +110,7 @@ class DeprecatedOptions(object):
                         depr_opt = self.config_prefix + m.group(1)
                         new_opt = self.config_prefix + self.r_dic[m.group(1)]
                         line = line.replace(depr_opt, new_opt)
-                        print('{}:{} {} was replaced with {}'.format(sdkconfig_in, line_num, depr_opt, new_opt))
+                        print(f'{sdkconfig_in}:{line_num} {depr_opt} was replaced with {new_opt}')
                 f_out.write(line)
 
     def append_doc(self, config, path_output):
@@ -139,7 +138,7 @@ class DeprecatedOptions(object):
                                     dep_name = self.rev_r_dic[sym.name]
 
                                     # config options doesn't have references
-                                    f_o.write('    - {}{}\n'.format(config.config_prefix, dep_name))
+                                    f_o.write(f'    - {config.config_prefix}{dep_name}\n')
 
     def append_config(self, config, path_output):
         tmp_list = []
@@ -157,9 +156,9 @@ class DeprecatedOptions(object):
 
         if len(tmp_list) > 0:
             with open(path_output, 'a') as f_o:
-                f_o.write('\n{}\n'.format(self._DEP_OP_BEGIN))
+                f_o.write(f'\n{self._DEP_OP_BEGIN}\n')
                 f_o.writelines(tmp_list)
-                f_o.write('{}\n'.format(self._DEP_OP_END))
+                f_o.write(f'{self._DEP_OP_END}\n')
 
     def append_header(self, config, path_output):
         if len(self.r_dic) > 0:
@@ -206,7 +205,7 @@ def main():
 
     for fmt, filename in args.output:
         if fmt not in OUTPUT_FORMATS.keys():
-            print("Format '%s' not recognised. Known formats: %s" % (fmt, OUTPUT_FORMATS.keys()))
+            print("Format '{}' not recognised. Known formats: {}".format(fmt, OUTPUT_FORMATS.keys()))
             sys.exit(1)
 
     try:
@@ -294,11 +293,11 @@ def write_makefile(deprecated_options, config, filename):
             if orig_type in (kconfiglib.BOOL, kconfiglib.TRISTATE):
                 return "{}{}={}\n".format(config.config_prefix, name, '' if value == 'n' else value)
             elif orig_type in (kconfiglib.INT, kconfiglib.HEX):
-                return "{}{}={}\n".format(config.config_prefix, name, value)
+                return f"{config.config_prefix}{name}={value}\n"
             elif orig_type == kconfiglib.STRING:
-                return '{}{}="{}"\n'.format(config.config_prefix, name, kconfiglib.escape(value))
+                return f'{config.config_prefix}{name}="{kconfiglib.escape(value)}"\n'
             else:
-                raise RuntimeError('{}{}: unknown type {}'.format(config.config_prefix, name, orig_type))
+                raise RuntimeError(f'{config.config_prefix}{name}: unknown type {orig_type}')
 
         def write_makefile_node(node):
             item = node.item
@@ -359,7 +358,7 @@ def write_cmake(deprecated_options, config, filename):
                 configs_list.append(prefix + sym.name)
                 dep_opt = deprecated_options.get_deprecated_option(sym.name)
                 if dep_opt:
-                    tmp_dep_list.append("set({}{} \"{}\")\n".format(prefix, dep_opt, val))
+                    tmp_dep_list.append(f"set({prefix}{dep_opt} \"{val}\")\n")
                     configs_list.append(prefix + dep_opt)
 
         config.walk_menu(write_node)
@@ -501,7 +500,7 @@ def write_json_menus(deprecated_options, config, filename):
             node_id = get_menu_node_id(node)
             if node_id in existing_ids:
                 raise RuntimeError("Config file contains two items with the same id: %s (%s). " +
-                                   "Please rename one of these items to avoid ambiguity." % (node_id, node.prompt[0]))
+                                   "Please rename one of these items to avoid ambiguity.".format(node_id, node.prompt[0]))
             new_json["id"] = node_id
 
             json_parent.append(new_json)
@@ -518,11 +517,11 @@ def write_docs(deprecated_options, config, filename):
 
 
 def update_if_changed(source, destination):
-    with open(source, "r") as f:
+    with open(source) as f:
         source_contents = f.read()
 
     if os.path.exists(destination):
-        with open(destination, "r") as f:
+        with open(destination) as f:
             dest_contents = f.read()
         if source_contents == dest_contents:
             return  # nothing to update

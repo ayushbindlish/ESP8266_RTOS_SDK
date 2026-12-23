@@ -1,6 +1,3 @@
-from __future__ import print_function
-from __future__ import unicode_literals
-from builtins import str
 import re
 import os
 import sys
@@ -54,7 +51,7 @@ def test_examples_protocol_mqtt_ws(env, extra_data):
     # check and log bin size
     binary_file = os.path.join(dut1.app.binary_path, "mqtt_websocket.bin")
     bin_size = os.path.getsize(binary_file)
-    ttfw_idf.log_performance("mqtt_websocket_bin_size", "{}KB".format(bin_size // 1024))
+    ttfw_idf.log_performance("mqtt_websocket_bin_size", f"{bin_size // 1024}KB")
     ttfw_idf.check_performance("mqtt_websocket_size", bin_size // 1024, dut1.TARGET)
     # Look for host:port in sdkconfig
     try:
@@ -73,25 +70,25 @@ def test_examples_protocol_mqtt_ws(env, extra_data):
         print("Connecting...")
         client.connect(broker_url, broker_port, 60)
     except Exception:
-        print("ENV_TEST_FAILURE: Unexpected error while connecting to broker {}: {}:".format(broker_url, sys.exc_info()[0]))
+        print(f"ENV_TEST_FAILURE: Unexpected error while connecting to broker {broker_url}: {sys.exc_info()[0]}:")
         raise
     # Starting a py-client in a separate thread
     thread1 = Thread(target=mqtt_client_task, args=(client,))
     thread1.start()
     try:
-        print("Connecting py-client to broker {}:{}...".format(broker_url, broker_port))
+        print(f"Connecting py-client to broker {broker_url}:{broker_port}...")
         if not event_client_connected.wait(timeout=30):
-            raise ValueError("ENV_TEST_FAILURE: Test script cannot connect to broker: {}".format(broker_url))
+            raise ValueError(f"ENV_TEST_FAILURE: Test script cannot connect to broker: {broker_url}")
         dut1.start_app()
         try:
             ip_address = dut1.expect(re.compile(r" sta ip: ([^,]+),"), timeout=30)
-            print("Connected to AP with IP: {}".format(ip_address))
+            print(f"Connected to AP with IP: {ip_address}")
         except DUT.ExpectTimeout:
             print('ENV_TEST_FAILURE: Cannot connect to AP')
             raise
         print("Checking py-client received msg published from esp...")
         if not event_client_received_correct.wait(timeout=30):
-            raise ValueError('Wrong data received, msg log: {}'.format(message_log))
+            raise ValueError(f'Wrong data received, msg log: {message_log}')
         print("Checking esp-client received msg published from py-client...")
         dut1.expect(re.compile(r"DATA=data_to_esp32"), timeout=30)
     finally:

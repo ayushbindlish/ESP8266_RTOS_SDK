@@ -27,11 +27,11 @@ def io_listener(dut1):
             continue
         if data != () and data[0] != b'':
             packet_data = data[0]
-            print("Packet_data>{}<".format(packet_data))
+            print(f"Packet_data>{packet_data}<")
             response = bytearray.fromhex(packet_data.decode())
             print("Sending to socket:")
             packet = ' '.join(format(x, '02x') for x in bytearray(response))
-            print("Packet>{}<".format(packet))
+            print(f"Packet>{packet}<")
             if client_address is not None:
                 sock.sendto(response, ('127.0.0.1', 7777))
 
@@ -50,7 +50,7 @@ def sock_listener(dut1):
             try:
                 payload, client_address = sock.recvfrom(1024)
                 packet = ' '.join(format(x, '02x') for x in bytearray(payload))
-                print("Received from address {}, data {}".format(client_address, packet))
+                print(f"Received from address {client_address}, data {packet}")
                 dut1.write(str.encode(packet))
             except socket.timeout:
                 pass
@@ -74,7 +74,7 @@ def lwip_test_suite(env, extra_data):
     # check and log bin size
     binary_file = os.path.join(dut1.app.binary_path, "net_suite.bin")
     bin_size = os.path.getsize(binary_file)
-    ttfw_idf.log_performance("net_suite", "{}KB".format(bin_size // 1024))
+    ttfw_idf.log_performance("net_suite", f"{bin_size // 1024}KB")
     ttfw_idf.check_performance("net_suite", bin_size // 1024, dut1.TARGET)
     dut1.start_app()
     thread1 = Thread(target=sock_listener, args=(dut1, ))
@@ -126,7 +126,7 @@ def lwip_test_suite(env, extra_data):
             Utility.console_log(verdict_stats, "green")
         else:
             Utility.console_log(verdict_stats, "red")
-            raise ValueError('Test failed with: {}'.format(verdict_stats))
+            raise ValueError(f'Test failed with: {verdict_stats}')
     else:
         try:
             # Executing the test suite

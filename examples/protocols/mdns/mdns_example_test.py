@@ -33,7 +33,7 @@ def mdns_server(esp_host):
     arr = dpkt.dns.DNS.RR()
     arr.cls = dpkt.dns.DNS_IN
     arr.type = dpkt.dns.DNS_A
-    arr.name = u'tinytester.local'
+    arr.name = 'tinytester.local'
     arr.ip = socket.inet_aton('127.0.0.1')
     resp_dns. an.append(arr)
     sock.sendto(resp_dns.pack(),(MCAST_GRP,UDP_PORT))
@@ -42,16 +42,16 @@ def mdns_server(esp_host):
             m = sock.recvfrom(1024)
             dns = dpkt.dns.DNS(m[0])
             if len(dns.qd) > 0 and dns.qd[0].type == dpkt.dns.DNS_A:
-                if dns.qd[0].name == u'tinytester.local':
+                if dns.qd[0].name == 'tinytester.local':
                     print(dns.__repr__(),dns.qd[0].name)
                     sock.sendto(resp_dns.pack(),(MCAST_GRP,UDP_PORT))
             if len(dns.an) > 0 and dns.an[0].type == dpkt.dns.DNS_A:
-                if dns.an[0].name == esp_host + u'.local':
+                if dns.an[0].name == esp_host + '.local':
                     print("Received answer esp32-mdns query")
                     g_done = True
                 print(dns.an[0].name)
             dns = dpkt.dns.DNS(b'\x00\x00\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x01')
-            dns.qd[0].name = esp_host + u'.local'
+            dns.qd[0].name = esp_host + '.local'
             sock.sendto(dns.pack(),(MCAST_GRP,UDP_PORT))
             print("Sending esp32-mdns query")
             time.sleep(0.5)
@@ -76,7 +76,7 @@ def test_examples_protocol_mdns(env, extra_data):
     # check and log bin size
     binary_file = os.path.join(dut1.app.binary_path, "mdns-test.bin")
     bin_size = os.path.getsize(binary_file)
-    ttfw_idf.log_performance("mdns-test_bin_size", "{}KB".format(bin_size // 1024))
+    ttfw_idf.log_performance("mdns-test_bin_size", f"{bin_size // 1024}KB")
     ttfw_idf.check_performance("mdns-test_bin_size", bin_size // 1024)
     # 1. start mdns application
     dut1.start_app()

@@ -1,5 +1,3 @@
-from __future__ import division, print_function
-
 import io
 import os
 import re
@@ -10,7 +8,7 @@ from setuptools import setup
 # Example code to pull version from esptool.py with regex, taken from
 # http://python-packaging-user-guide.readthedocs.org/en/latest/single_source_version/
 def read(*names, **kwargs):
-    with io.open(
+    with open(
             os.path.join(os.path.dirname(__file__), *names),
             encoding=kwargs.get("encoding", "utf8")
     ) as fp:

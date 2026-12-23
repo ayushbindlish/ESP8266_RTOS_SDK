@@ -66,7 +66,7 @@ class DutTestThread(Thread):
         self.param_fail_count = 0
         self.param_ok_count = 0
         self.test_stage = STACK_DEFAULT
-        super(DutTestThread, self).__init__()
+        super().__init__()
 
     def __enter__(self):
         logger.debug("Restart %s." % self.tname)
@@ -80,7 +80,7 @@ class DutTestThread(Thread):
         """ The exit method of context manager
         """
         if exc_type is not None or exc_value is not None:
-            logger.info("Thread %s rised an exception type: %s, value: %s" % (self.tname, str(exc_type), str(exc_value)))
+            logger.info("Thread {} rised an exception type: {}, value: {}".format(self.tname, str(exc_type), str(exc_value)))
 
     def run(self):
         """ The function implements thread functionality
@@ -95,7 +95,7 @@ class DutTestThread(Thread):
         # Check DUT exceptions
         dut_exceptions = self.dut.get_exceptions()
         if "Guru Meditation Error:" in dut_exceptions:
-            raise Exception("%s generated an exception: %s\n" % (str(self.dut), dut_exceptions))
+            raise Exception("{} generated an exception: {}\n".format(str(self.dut), dut_exceptions))
 
         # Mark thread has run to completion without any exceptions
         self.data = self.dut.stop_capture_raw_data(capture_id=self.dut.name)
@@ -109,12 +109,12 @@ class DutTestThread(Thread):
         result = self.dut.expect(re.compile(message), TEST_EXPECT_STR_TIMEOUT)
         if int(result[0]) != index:
             raise Exception("Incorrect index of IP=%d for %s\n" % (int(result[0]), str(self.dut)))
-        message = "IP%s=%s" % (result[0], self.ip_addr)
+        message = "IP{}={}".format(result[0], self.ip_addr)
         self.dut.write(message, "\r\n", False)
-        logger.debug("Sent message for %s: %s" % (self.tname, message))
+        logger.debug("Sent message for {}: {}".format(self.tname, message))
         message = r'.*IP\([0-9]+\) = \[([0-9a-zA-Z\.\:]+)\] set from stdin.*'
         result = self.dut.expect(re.compile(message), TEST_EXPECT_STR_TIMEOUT)
-        logger.debug("Thread %s initialized with slave IP (%s)." % (self.tname, result[0]))
+        logger.debug("Thread {} initialized with slave IP ({}).".format(self.tname, result[0]))
 
     def test_start(self, timeout_value):
         """ The method to initialize and handle test stages
@@ -122,37 +122,37 @@ class DutTestThread(Thread):
         def handle_get_ip4(data):
             """ Handle get_ip v4
             """
-            logger.debug("%s[STACK_IPV4]: %s" % (self.tname, str(data)))
+            logger.debug("{}[STACK_IPV4]: {}".format(self.tname, str(data)))
             self.test_stage = STACK_IPV4
 
         def handle_get_ip6(data):
             """ Handle get_ip v6
             """
-            logger.debug("%s[STACK_IPV6]: %s" % (self.tname, str(data)))
+            logger.debug("{}[STACK_IPV6]: {}".format(self.tname, str(data)))
             self.test_stage = STACK_IPV6
 
         def handle_init(data):
             """ Handle init
             """
-            logger.debug("%s[STACK_INIT]: %s" % (self.tname, str(data)))
+            logger.debug("{}[STACK_INIT]: {}".format(self.tname, str(data)))
             self.test_stage = STACK_INIT
 
         def handle_connect(data):
             """ Handle connect
             """
-            logger.debug("%s[STACK_CONNECT]: %s" % (self.tname, str(data)))
+            logger.debug("{}[STACK_CONNECT]: {}".format(self.tname, str(data)))
             self.test_stage = STACK_CONNECT
 
         def handle_test_start(data):
             """ Handle connect
             """
-            logger.debug("%s[STACK_START]: %s" % (self.tname, str(data)))
+            logger.debug("{}[STACK_START]: {}".format(self.tname, str(data)))
             self.test_stage = STACK_START
 
         def handle_par_ok(data):
             """ Handle parameter ok
             """
-            logger.debug("%s[READ_PAR_OK]: %s" % (self.tname, str(data)))
+            logger.debug("{}[READ_PAR_OK]: {}".format(self.tname, str(data)))
             if self.test_stage >= STACK_START:
                 self.param_ok_count += 1
             self.test_stage = STACK_PAR_OK
@@ -160,14 +160,14 @@ class DutTestThread(Thread):
         def handle_par_fail(data):
             """ Handle parameter fail
             """
-            logger.debug("%s[READ_PAR_FAIL]: %s" % (self.tname, str(data)))
+            logger.debug("{}[READ_PAR_FAIL]: {}".format(self.tname, str(data)))
             self.param_fail_count += 1
             self.test_stage = STACK_PAR_FAIL
 
         def handle_destroy(data):
             """ Handle destroy
             """
-            logger.debug("%s[DESTROY]: %s" % (self.tname, str(data)))
+            logger.debug("{}[DESTROY]: {}".format(self.tname, str(data)))
             self.test_stage = STACK_DESTROY
             self.test_finish = True
 
@@ -193,10 +193,10 @@ def test_check_mode(dut=None, mode_str=None, value=None):
     global logger
     try:
         opt = dut.app.get_sdkconfig()[mode_str]
-        logger.debug("%s {%s} = %s.\n" % (str(dut), mode_str, opt))
+        logger.debug("{} {{{}}} = {}.\n".format(str(dut), mode_str, opt))
         return value == opt
     except Exception:
-        logger.error('ENV_TEST_FAILURE: %s: Cannot find option %s in sdkconfig.' % (str(dut), mode_str))
+        logger.error('ENV_TEST_FAILURE: {}: Cannot find option {} in sdkconfig.'.format(str(dut), mode_str))
     return False
 
 

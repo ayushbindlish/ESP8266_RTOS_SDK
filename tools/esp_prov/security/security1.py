@@ -16,8 +16,7 @@
 # APIs for interpreting and creating protobuf packets for
 # protocomm endpoint with security type protocomm_security1
 
-from __future__ import print_function
-from future.utils import tobytes
+from esp_prov_utils import tobytes
 
 import utils
 import proto

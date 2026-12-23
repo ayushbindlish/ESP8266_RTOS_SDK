@@ -16,7 +16,6 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-from __future__ import print_function, division
 import argparse
 import os
 import sys
@@ -96,8 +95,8 @@ class ParttoolTarget():
             try:
                 with open(partition_table_file, "rb") as f:
                     partition_table = gen.PartitionTable.from_binary(f.read())
-            except (gen.InputError, IOError, TypeError):
-                with open(partition_table_file, "r") as f:
+            except (gen.InputError, OSError, TypeError):
+                with open(partition_table_file) as f:
                     f.seek(0)
                     partition_table = gen.PartitionTable.from_csv(f.read())
         else:
@@ -135,7 +134,7 @@ class ParttoolTarget():
         elif partition_id.type and partition_id.subtype:
             partition = self.partition_table.find_by_type(partition_id.type, partition_id.subtype)
         else:  # default boot partition
-            search = ["factory"] + ["ota_{}".format(d) for d in range(16)]
+            search = ["factory"] + [f"ota_{d}" for d in range(16)]
             for subtype in search:
                 partition = self.partition_table.find_by_type("app", subtype)
                 if partition:
@@ -171,7 +170,7 @@ class ParttoolTarget():
 def _write_partition(target, partition_id, input):
     target.write_partition(partition_id, input)
     partition = target.get_partition_info(partition_id)
-    status("Written contents of file '{}' at offset 0x{:x}".format(input, partition.offset))
+    status(f"Written contents of file '{input}' at offset 0x{partition.offset:x}")
 
 
 def _read_partition(target, partition_id, output):
@@ -184,7 +183,7 @@ def _read_partition(target, partition_id, output):
 def _erase_partition(target, partition_id):
     target.erase_partition(partition_id)
     partition = target.get_partition_info(partition_id)
-    status("Erased partition '{}' at offset 0x{:x}".format(partition.name, partition.offset))
+    status(f"Erased partition '{partition.name}' at offset 0x{partition.offset:x}")
 
 
 def _get_partition_info(target, partition_id, info):
@@ -194,8 +193,8 @@ def _get_partition_info(target, partition_id, info):
         return
 
     info_dict = {
-        "offset": '0x{:x}'.format(partition.offset),
-        "size": '0x{:x}'.format(partition.size)
+        "offset": f'0x{partition.offset:x}',
+        "size": f'0x{partition.size:x}'
     }
 
     infos = []
@@ -204,7 +203,7 @@ def _get_partition_info(target, partition_id, info):
         for i in info:
             infos += [info_dict[i]]
     except KeyError:
-        raise RuntimeError("Request for unknown partition info {}".format(i))
+        raise RuntimeError(f"Request for unknown partition info {i}")
 
     print(" ".join(infos))
 

@@ -65,7 +65,7 @@ class BaseTestCase(unittest.TestCase):
             # as we find it in the image segments. When we're done 'data' should
             # all be accounted for
             for seg in sorted(image.segments, key=lambda s:s.addr):
-                print("comparing seg 0x%x sec 0x%x len 0x%x" % (seg.addr, sh_addr, len(data)))
+                print("comparing seg 0x{:x} sec 0x{:x} len 0x{:x}".format(seg.addr, sh_addr, len(data)))
                 if seg.addr == sh_addr:
                     overlap_len = min(len(seg.data), len(data))
                     self.assertEqual(data[:overlap_len], seg.data[:overlap_len],
@@ -168,7 +168,7 @@ class ESP8266V2ImageTests(BaseTestCase):
             with open(elfpath, "rb") as f:
                 e = ELFFile(f)
                 sh_size = (e.get_section_by_name(".irom0.text").header.sh_size + 15) & ~15
-                self.assertEqual(len(irom_segment.data), sh_size, "irom segment (0x%x) should be same size (16 padded) as .irom0.text section (0x%x)" % (len(irom_segment.data), sh_size))
+                self.assertEqual(len(irom_segment.data), sh_size, "irom segment (0x{:x}) should be same size (16 padded) as .irom0.text section (0x{:x})".format(len(irom_segment.data), sh_size))
 
             # check V2 CRC (for ESP8266 SDK bootloader)
             with open(binpath, "rb") as f:

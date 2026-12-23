@@ -15,8 +15,6 @@
 # limitations under the License.
 #
 
-from __future__ import print_function
-from builtins import input
 import argparse
 import textwrap
 import time
@@ -415,10 +413,10 @@ if __name__ == '__main__':
                 exit(9)
 
             print("==== Wi-Fi Scan results ====")
-            print("{0: >4} {1: <33} {2: <12} {3: >4} {4: <4} {5: <16}".format(
+            print("{: >4} {: <33} {: <12} {: >4} {: <4} {: <16}".format(
                 "S.N.", "SSID", "BSSID", "CHN", "RSSI", "AUTH"))
             for i in range(len(APs)):
-                print("[{0: >2}] {1: <33} {2: <12} {3: >4} {4: <4} {5: <16}".format(
+                print("[{: >2}] {: <33} {: <12} {: >4} {: <4} {: <16}".format(
                     i + 1, APs[i]["ssid"], APs[i]["bssid"], APs[i]["channel"], APs[i]["rssi"], APs[i]["auth"]))
 
             while True:
@@ -434,7 +432,7 @@ if __name__ == '__main__':
                 break
 
         args.ssid = APs[select - 1]["ssid"]
-        prompt_str = "Enter passphrase for {0} : ".format(args.ssid)
+        prompt_str = f"Enter passphrase for {args.ssid} : "
         args.passphrase = getpass(prompt_str)
 
     print("\n==== Sending Wi-Fi credential to esp32 ====")

@@ -20,4 +20,4 @@ class LdGenFailure(RuntimeError):
     Parent class for any ldgen runtime failure which is due to input data
     """
     def __init__(self, message):
-        super(LdGenFailure, self).__init__(message)
+        super().__init__(message)

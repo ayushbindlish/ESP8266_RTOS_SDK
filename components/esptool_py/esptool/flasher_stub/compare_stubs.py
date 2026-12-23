@@ -9,7 +9,7 @@ import sys
 def verbose_diff(new, old):
     for k in [ "data_start", "text_start"]:
         if new[k] != old[k]:
-            print("New %s 0x%x old %s 0%x" % (k, new[k], old[k]))
+            print("New {} 0x{:x} old {} 0{:x}".format(k, new[k], old[k]))
 
     for k in [ "data", "text" ]:
         if len(new[k]) != len(old[k]):
@@ -19,7 +19,7 @@ def verbose_diff(new, old):
             if len(new[k]) == len(old[k]):
                 for b in range(len(new[k])):
                     if new[k][b] != old[k][b]:
-                        print("  Byte 0x%x: new 0x%02x old 0x%02x" % (b, ord(new[k][b]), ord(old[k][b])))
+                        print("  Byte 0x{:x}: new 0x{:02x} old 0x{:02x}".format(b, ord(new[k][b]), ord(old[k][b])))
 
 if __name__ == "__main__":
     same = True

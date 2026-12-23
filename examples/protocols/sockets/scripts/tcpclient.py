@@ -6,7 +6,6 @@
 
 # -*- coding: utf-8 -*-
 
-from builtins import input
 import socket
 import sys
 
@@ -29,13 +28,13 @@ else:
 
 try:
     sock = socket.socket(family_addr, socket.SOCK_STREAM)
-except socket.error as msg:
+except OSError as msg:
         print('Could not create socket: ' + str(msg[0]) + ': ' + msg[1])
         sys.exit(1);
 
 try:
     sock.connect((host, PORT))
-except socket.error as msg:
+except OSError as msg:
         print('Could not open socket: ', msg)
         sock.close()
         sys.exit(1);

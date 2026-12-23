@@ -13,9 +13,6 @@
 # limitations under the License.
 #
 
-from __future__ import print_function
-from builtins import input
-from future.utils import iteritems
 
 import platform
 
@@ -58,7 +55,7 @@ class BLE_Bluez_Client:
         manager = dbus.Interface(bus.get_object("org.bluez", "/"), "org.freedesktop.DBus.ObjectManager")
         objects = manager.GetManagedObjects()
 
-        for path, interfaces in iteritems(objects):
+        for path, interfaces in objects.items():
             adapter = interfaces.get("org.bluez.Adapter1")
             if adapter is not None:
                 if path.endswith(iface):
@@ -99,7 +96,7 @@ class BLE_Bluez_Client:
         manager = dbus.Interface(bus.get_object("org.bluez", "/"), "org.freedesktop.DBus.ObjectManager")
         objects = manager.GetManagedObjects()
         dev_path = None
-        for path, interfaces in iteritems(objects):
+        for path, interfaces in objects.items():
             if "org.bluez.Device1" not in interfaces:
                 continue
             if interfaces["org.bluez.Device1"].get("Name") == self.devname:
@@ -135,7 +132,7 @@ class BLE_Bluez_Client:
         manager = dbus.Interface(bus.get_object("org.bluez", "/"), "org.freedesktop.DBus.ObjectManager")
         objects = manager.GetManagedObjects()
         service_found = False
-        for srv_path, srv_interfaces in iteritems(objects):
+        for srv_path, srv_interfaces in objects.items():
             if "org.bluez.GattService1" not in srv_interfaces:
                 continue
             if not srv_path.startswith(self.device.object_path):
@@ -151,7 +148,7 @@ class BLE_Bluez_Client:
 
             nu_lookup = dict()
             characteristics = dict()
-            for chrc_path, chrc_interfaces in iteritems(objects):
+            for chrc_path, chrc_interfaces in objects.items():
                 if "org.bluez.GattCharacteristic1" not in chrc_interfaces:
                     continue
                 if not chrc_path.startswith(service.object_path):
@@ -160,7 +157,7 @@ class BLE_Bluez_Client:
                 uuid = chrc.Get('org.bluez.GattCharacteristic1', 'UUID',
                                 dbus_interface='org.freedesktop.DBus.Properties')
                 characteristics[uuid] = chrc
-                for desc_path, desc_interfaces in iteritems(objects):
+                for desc_path, desc_interfaces in objects.items():
                     if "org.bluez.GattDescriptor1" not in desc_interfaces:
                         continue
                     if not desc_path.startswith(chrc.object_path):

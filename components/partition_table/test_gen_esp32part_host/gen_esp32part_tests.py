@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-from __future__ import print_function, division
 import unittest
 import struct
 import csv
@@ -66,7 +65,7 @@ class CSVParserTests(unittest.TestCase):
 # Name,Type, SubType,Offset,Size
 ihavenotype,
 """
-        with self.assertRaisesRegexp(InputError, "type"):
+        with self.assertRaisesRegex(InputError, "type"):
             PartitionTable.from_csv(csv)
 
 
@@ -158,7 +157,7 @@ first, app, factory, 0x100000, 2M
 second, app, ota_0,  0x200000, 1M
 """
         t = PartitionTable.from_csv(csv)
-        with self.assertRaisesRegexp(InputError, "overlap"):
+        with self.assertRaisesRegex(InputError, "overlap"):
             t.verify()
 
 class BinaryOutputTests(unittest.TestCase):
@@ -248,7 +247,7 @@ class BinaryParserTests(unittest.TestCase):
                     b"\x00\x00\x20\x00" + \
                     b"0123456789abc\0\0\0" + \
                     b"\x00\x00\x00\x00"
-        with self.assertRaisesRegexp(InputError, "Invalid magic bytes"):
+        with self.assertRaisesRegex(InputError, "Invalid magic bytes"):
             PartitionTable.from_binary(bad_magic)
 
     def test_bad_length(self):
@@ -256,7 +255,7 @@ class BinaryParserTests(unittest.TestCase):
                     b"\x00\x00\x10\x00" + \
                     b"\x00\x00\x20\x00" + \
                     b"0123456789"
-        with self.assertRaisesRegexp(InputError, "32 bytes"):
+        with self.assertRaisesRegex(InputError, "32 bytes"):
             PartitionTable.from_binary(bad_length)
 
 
@@ -316,7 +315,7 @@ class CommandLineTests(unittest.TestCase):
             subprocess.check_call([sys.executable, "../gen_esp32part.py",
                                    binpath, csvpath])
             # reopen the CSV and check the generated binary is identical
-            with open(csvpath, 'r') as f:
+            with open(csvpath) as f:
                 from_csv = PartitionTable.from_csv(f.read())
             self.assertEqual(_strip_trailing_ffs(from_csv.to_binary()), LONGER_BINARY_TABLE)
 
@@ -344,7 +343,7 @@ class VerificationTests(unittest.TestCase):
 # Name,Type, SubType,Offset,Size
 app,app, factory, 32K, 1M
 """
-        with self.assertRaisesRegexp(ValidationError,
+        with self.assertRaisesRegex(ValidationError,
                                      r"Offset.+not aligned"):
             t = PartitionTable.from_csv(csv)
             t.verify()

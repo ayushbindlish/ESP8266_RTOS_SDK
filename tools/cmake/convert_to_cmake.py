@@ -20,7 +20,7 @@ def get_make_variables(path, makefile="Makefile", expected_failure=False, variab
 
     Overrides IDF_PATH= to avoid recursively evaluating the entire project Makefile structure.
     """
-    variable_setters = [("%s=%s" % (k,v)) for (k,v) in variables.items()]
+    variable_setters = [("{}={}".format(k,v)) for (k,v) in variables.items()]
 
     cmdline = ["make", "-rpn", "-C", path, "-f", makefile] + variable_setters
     if debug:
@@ -40,7 +40,7 @@ def get_make_variables(path, makefile="Makefile", expected_failure=False, variab
 
     next_is_makefile = False  # is the next line a makefile variable?
     result = {}
-    BUILT_IN_VARS = set(["MAKEFILE_LIST", "SHELL", "CURDIR", "MAKEFLAGS"])
+    BUILT_IN_VARS = {"MAKEFILE_LIST", "SHELL", "CURDIR", "MAKEFLAGS"}
 
     for line in output.decode('utf-8').split("\n"):
         if line.startswith("# makefile"):  # this line appears before any variable defined in the makefile itself
@@ -74,7 +74,7 @@ def get_component_variables(project_path, component_path):
             for ext in ["c", "cpp", "S"]:
                 if os.path.exists(os.path.join(component_path, obj) + "." + ext):
                     return obj + "." + ext
-            print("WARNING: Can't find source file for component %s COMPONENT_OBJS %s" % (component_path, obj))
+            print("WARNING: Can't find source file for component {} COMPONENT_OBJS {}".format(component_path, obj))
             return None
 
         srcs = []

@@ -27,11 +27,6 @@
 #
 # Originally released under BSD-3-Clause license.
 #
-from __future__ import print_function, division
-from __future__ import unicode_literals
-from builtins import chr
-from builtins import object
-from builtins import bytes
 import subprocess
 import argparse
 import codecs
@@ -50,8 +45,6 @@ import serial.tools.miniterm as miniterm
 import threading
 import ctypes
 import types
-from distutils.version import StrictVersion
-from io import open
 
 key_description = miniterm.key_description
 
@@ -75,7 +68,7 @@ ANSI_NORMAL = '\033[0m'
 
 def color_print(message, color):
     """ Print a message to stderr with colored highlighting """
-    sys.stderr.write("%s%s%s\n" % (color, message,  ANSI_NORMAL))
+    sys.stderr.write("{}{}{}\n".format(color, message,  ANSI_NORMAL))
 
 
 def yellow_print(message):
@@ -101,7 +94,7 @@ DEFAULT_TOOLCHAIN_PREFIX = "xtensa-lx106-elf-"
 DEFAULT_PRINT_FILTER = ""
 
 
-class StoppableThread(object):
+class StoppableThread:
     """
     Provide a Thread-like class which can be 'cancelled' via a subclass-provided
     cancellation method.
@@ -150,7 +143,7 @@ class ConsoleReader(StoppableThread):
     until stopped.
     """
     def __init__(self, console, event_queue, test_mode):
-        super(ConsoleReader, self).__init__()
+        super().__init__()
         self.console = console
         self.event_queue = event_queue
         self.test_mode = test_mode
@@ -209,7 +202,7 @@ class SerialReader(StoppableThread):
     event queue, until stopped.
     """
     def __init__(self, serial, event_queue):
-        super(SerialReader, self).__init__()
+        super().__init__()
         self.baud = serial.baudrate
         self.serial = serial
         self.event_queue = event_queue
@@ -240,7 +233,7 @@ class SerialReader(StoppableThread):
                 pass
 
 
-class LineMatcher(object):
+class LineMatcher:
     """
     Assembles a dictionary of filtering rules based on the --print_filter
     argument of idf_monitor. Then later it is used to match lines and
@@ -301,7 +294,7 @@ class SerialStopException(Exception):
     pass
 
 
-class Monitor(object):
+class Monitor:
     """
     Monitor application main class.
 
@@ -311,7 +304,7 @@ class Monitor(object):
     Main difference is that all event processing happens in the main thread, not the worker threads.
     """
     def __init__(self, serial_instance, elf_file, print_filter, make="make", toolchain_prefix=DEFAULT_TOOLCHAIN_PREFIX, eol="CRLF"):
-        super(Monitor, self).__init__()
+        super().__init__()
         self.event_queue = queue.Queue()
         self.console = miniterm.Console()
         if os.name == 'nt':
@@ -319,7 +312,7 @@ class Monitor(object):
             self.console.output = ANSIColorConverter(self.console.output)
             self.console.byte_output = ANSIColorConverter(self.console.byte_output)
 
-        if StrictVersion(serial.VERSION) < StrictVersion('3.3.0'):
+        if tuple(int(n) for n in re.findall(r'\d+', serial.VERSION)[:2]) < (3, 3):
             # Use Console.getkey implementation from 3.3.0 (to be in sync with the ConsoleReader._cancel patch above)
             def getkey_patched(self):
                 c = self.enc_stdin.read(1)
@@ -385,7 +378,7 @@ class Monitor(object):
                 elif event_tag == TAG_SERIAL_FLUSH:
                     self.handle_serial_input(data, finalize_line=True)
                 else:
-                    raise RuntimeError("Bad event data %r" % ((event_tag,data),))
+                    raise RuntimeError("Bad event data {!r}".format((event_tag,data)))
         except SerialStopException:
             sys.stderr.write(ANSI_NORMAL + "Stopping condition has been received\n")
         finally:
@@ -496,7 +489,7 @@ class Monitor(object):
             time.sleep(0.45)  # timeouts taken from esptool.py, includes esp32r0 workaround. defaults: 0.05
             self.serial.setDTR(False)  # IO0=HIGH, done
         else:
-            red_print('--- unknown menu character {} --'.format(key_description(c)))
+            red_print(f'--- unknown menu character {key_description(c)} --')
 
     def get_help_text(self):
         return """
@@ -582,7 +575,7 @@ class Monitor(object):
             if b"?? ??:0" not in translation:
                 self._print(translation.decode(), console_printer=yellow_print)
         except OSError as e:
-            red_print("%s: %s" % (" ".join(cmd), e))
+            red_print("{}: {}".format(" ".join(cmd), e))
 
     def check_gdbstub_trigger(self, line):
         line = self._gdb_buffer + line
@@ -597,7 +590,7 @@ class Monitor(object):
             if chsum == calc_chsum:
                 self.run_gdb()
             else:
-                red_print("Malformed gdb message... calculated checksum %02x received %02x" % (chsum, calc_chsum))
+                red_print("Malformed gdb message... calculated checksum {:02x} received {:02x}".format(chsum, calc_chsum))
 
     def run_gdb(self):
         with self:  # disable console control
@@ -611,7 +604,7 @@ class Monitor(object):
                 process = subprocess.Popen(cmd, cwd=".")
                 process.wait()
             except OSError as e:
-                red_print("%s: %s" % (" ".join(cmd), e))
+                red_print("{}: {}".format(" ".join(cmd), e))
             except KeyboardInterrupt:
                 pass  # happens on Windows, maybe other OSes
             finally:
@@ -632,7 +625,7 @@ class Monitor(object):
 
     def output_toggle(self):
         self._output_enabled = not self._output_enabled
-        yellow_print("\nToggle output display: {}, Type Ctrl-T Ctrl-Y to show/disable output again.".format(self._output_enabled))
+        yellow_print(f"\nToggle output display: {self._output_enabled}, Type Ctrl-T Ctrl-Y to show/disable output again.")
 
     def toggle_logging(self):
         if self._log_file:
@@ -646,18 +639,18 @@ class Monitor(object):
                 name = "log.{}.{}.txt".format(os.path.splitext(os.path.basename(self.elf_file))[0],
                                               datetime.datetime.now().strftime('%Y%m%d%H%M%S'))
                 self._log_file = open(name, "wb+")
-                yellow_print("\nLogging is enabled into file {}".format(name))
+                yellow_print(f"\nLogging is enabled into file {name}")
             except Exception as e:
-                red_print("\nLog file {} cannot be created: {}".format(name, e))
+                red_print(f"\nLog file {name} cannot be created: {e}")
 
     def stop_logging(self):
         if self._log_file:
             try:
                 name = self._log_file.name
                 self._log_file.close()
-                yellow_print("\nLogging is disabled and file {} has been closed".format(name))
+                yellow_print(f"\nLogging is disabled and file {name} has been closed")
             except Exception as e:
-                red_print("\nLog file cannot be closed: {}".format(e))
+                red_print(f"\nLog file cannot be closed: {e}")
             finally:
                 self._log_file = None
 
@@ -668,11 +661,11 @@ class Monitor(object):
             console_printer(string)
         if self._log_file:
             try:
-                if isinstance(string, type(u'')):
+                if isinstance(string, str):
                     string = string.encode()
                 self._log_file.write(string)
             except Exception as e:
-                red_print("\nCannot write to file: {}".format(e))
+                red_print(f"\nCannot write to file: {e}")
                 # don't fill-up the screen with the previous errors (probably consequent prints would fail also)
                 self.stop_logging()
 
@@ -753,7 +746,7 @@ def main():
         key_description(monitor.menu_key),
         key_description(CTRL_H)))
     if args.print_filter != DEFAULT_PRINT_FILTER:
-        yellow_print('--- Print filter: {} ---'.format(args.print_filter))
+        yellow_print(f'--- Print filter: {args.print_filter} ---')
 
     monitor.main_loop()
 
@@ -777,7 +770,7 @@ if os.name == 'nt':
     GetStdHandle = ctypes.windll.kernel32.GetStdHandle
     SetConsoleTextAttribute = ctypes.windll.kernel32.SetConsoleTextAttribute
 
-    class ANSIColorConverter(object):
+    class ANSIColorConverter:
         """Class to wrap a file-like output stream, intercept ANSI color codes,
         and convert them into calls to Windows SetConsoleTextAttribute.
 
@@ -800,7 +793,7 @@ if os.name == 'nt':
                     self.output.write(data.decode())
                 else:
                     self.output.write(data)
-            except IOError:
+            except OSError:
                 # Windows 10 bug since the Fall Creators Update, sometimes writing to console randomly throws
                 # an exception (however, the character is still written to the screen)
                 # Ref https://github.com/espressif/esp-idf/issues/1136

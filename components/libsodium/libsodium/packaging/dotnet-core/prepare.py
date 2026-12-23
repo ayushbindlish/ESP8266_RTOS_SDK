@@ -61,29 +61,29 @@ class Version:
 
     self.builddir = os.path.join(BUILDDIR, prefix)
     self.tempdir = os.path.join(TEMPDIR, prefix)
-    self.projfile = os.path.join(self.builddir, '{0}.pkgproj'.format(PACKAGE))
-    self.propsfile = os.path.join(self.builddir, '{0}.props'.format(PACKAGE))
-    self.pkgfile = os.path.join(BUILDDIR, '{0}.{1}.nupkg'.format(PACKAGE, self.version))
+    self.projfile = os.path.join(self.builddir, f'{PACKAGE}.pkgproj')
+    self.propsfile = os.path.join(self.builddir, f'{PACKAGE}.props')
+    self.pkgfile = os.path.join(BUILDDIR, f'{PACKAGE}.{self.version}.nupkg')
 
 class WindowsItem:
 
   def __init__(self, version, rid, platform):
-    self.url = 'https://download.libsodium.org/libsodium/releases/libsodium-{0}-msvc.zip'.format(version.prefix)
+    self.url = f'https://download.libsodium.org/libsodium/releases/libsodium-{version.prefix}-msvc.zip'
     self.cachefile = os.path.join(CACHEDIR, re.sub(r'[^A-Za-z0-9.]', '-', self.url))
     self.packfile = os.path.join(version.builddir, 'runtimes', rid, 'native', LIBRARY + '.dll')
-    self.itemfile = '{0}/Release/v140/dynamic/libsodium.dll'.format(platform)
+    self.itemfile = f'{platform}/Release/v140/dynamic/libsodium.dll'
     self.tempdir = os.path.join(version.tempdir, rid)
     self.tempfile = os.path.join(self.tempdir, os.path.normpath(self.itemfile))
 
   def make(self, f):
     f.write('\n')
-    f.write('{0}: {1}\n'.format(self.packfile, self.tempfile))
+    f.write(f'{self.packfile}: {self.tempfile}\n')
     f.write('\t@mkdir -p $(dir $@)\n')
     f.write('\tcp -f $< $@\n')
     f.write('\n')
-    f.write('{0}: {1}\n'.format(self.tempfile, self.cachefile))
+    f.write(f'{self.tempfile}: {self.cachefile}\n')
     f.write('\t@mkdir -p $(dir $@)\n')
-    f.write('\tcd {0} && unzip -q -DD -o {1} \'{2}\'\n'.format(
+    f.write('\tcd {} && unzip -q -DD -o {} \'{}\'\n'.format(
       self.tempdir,
       os.path.relpath(self.cachefile, self.tempdir),
       self.itemfile
@@ -92,22 +92,22 @@ class WindowsItem:
 class MacOSItem:
 
   def __init__(self, version, rid, codename):
-    self.url = 'https://bintray.com/homebrew/bottles/download_file?file_path=libsodium-{0}.{1}.bottle.tar.gz'.format(version.prefix, codename)
+    self.url = f'https://bintray.com/homebrew/bottles/download_file?file_path=libsodium-{version.prefix}.{codename}.bottle.tar.gz'
     self.cachefile = os.path.join(CACHEDIR, re.sub(r'[^A-Za-z0-9.]', '-', self.url))
     self.packfile = os.path.join(version.builddir, 'runtimes', rid, 'native', LIBRARY + '.dylib')
-    self.itemfile = 'libsodium/{0}/lib/libsodium.dylib'.format(version.prefix)
+    self.itemfile = f'libsodium/{version.prefix}/lib/libsodium.dylib'
     self.tempdir = os.path.join(version.tempdir, rid)
     self.tempfile = os.path.join(self.tempdir, os.path.normpath(self.itemfile))
 
   def make(self, f):
     f.write('\n')
-    f.write('{0}: {1}\n'.format(self.packfile, self.tempfile))
+    f.write(f'{self.packfile}: {self.tempfile}\n')
     f.write('\t@mkdir -p $(dir $@)\n')
     f.write('\tcp -f $< $@\n')
     f.write('\n')
-    f.write('{0}: {1}\n'.format(self.tempfile, self.cachefile))
+    f.write(f'{self.tempfile}: {self.cachefile}\n')
     f.write('\t@mkdir -p $(dir $@)\n')
-    f.write('\tcd {0} && tar xzmf {1} \'{2}\'\n'.format(
+    f.write('\tcd {} && tar xzmf {} \'{}\'\n'.format(
       self.tempdir,
       os.path.relpath(self.cachefile, self.tempdir),
       os.path.dirname(self.itemfile)
@@ -116,7 +116,7 @@ class MacOSItem:
 class LinuxItem:
 
   def __init__(self, version, rid, docker_image):
-    self.url = 'https://download.libsodium.org/libsodium/releases/libsodium-{0}.tar.gz'.format(version.prefix)
+    self.url = f'https://download.libsodium.org/libsodium/releases/libsodium-{version.prefix}.tar.gz'
     self.cachefile = os.path.join(CACHEDIR, re.sub(r'[^A-Za-z0-9.]', '-', self.url))
     self.packfile = os.path.join(version.builddir, 'runtimes', rid, 'native', LIBRARY + '.so')
     self.docker_image = docker_image
@@ -135,33 +135,33 @@ class LinuxItem:
         recipe = m.group(1) + m.group(3) + m.group(5)
 
     f.write('\n')
-    f.write('{0}: {1}\n'.format(self.packfile, self.cachefile))
+    f.write(f'{self.packfile}: {self.cachefile}\n')
     f.write('\t@mkdir -p $(dir $@)\n')
-    f.write('\t{0} run --rm '.format(DOCKER) +
+    f.write(f'\t{DOCKER} run --rm ' +
             '-v $(abspath recipes):/io/recipes ' +
             '-v $(abspath $<):/io/libsodium.tar.gz ' +
             '-v $(abspath $(dir $@)):/io/output ' +
-            '{0} sh -x -e /io/recipes/{1}\n'.format(self.docker_image, recipe))
+            f'{self.docker_image} sh -x -e /io/recipes/{recipe}\n')
 
 class ExtraItem:
 
   def __init__(self, version, filename):
-    self.url = 'https://download.libsodium.org/libsodium/releases/libsodium-{0}.tar.gz'.format(version.prefix)
+    self.url = f'https://download.libsodium.org/libsodium/releases/libsodium-{version.prefix}.tar.gz'
     self.cachefile = os.path.join(CACHEDIR, re.sub(r'[^A-Za-z0-9.]', '-', self.url))
     self.packfile = os.path.join(version.builddir, filename)
-    self.itemfile = 'libsodium-{0}/{1}'.format(version.prefix, filename)
+    self.itemfile = f'libsodium-{version.prefix}/{filename}'
     self.tempdir = version.tempdir
     self.tempfile = os.path.join(self.tempdir, os.path.normpath(self.itemfile))
 
   def make(self, f):
     f.write('\n')
-    f.write('{0}: {1}\n'.format(self.packfile, self.tempfile))
+    f.write(f'{self.packfile}: {self.tempfile}\n')
     f.write('\t@mkdir -p $(dir $@)\n')
     f.write('\tcp -f $< $@\n')
     f.write('\n')
-    f.write('{0}: {1}\n'.format(self.tempfile, self.cachefile))
+    f.write(f'{self.tempfile}: {self.cachefile}\n')
     f.write('\t@mkdir -p $(dir $@)\n')
-    f.write('\tcd {0} && tar xzmf {1} \'{2}\'\n'.format(
+    f.write('\tcd {} && tar xzmf {} \'{}\'\n'.format(
       self.tempdir,
       os.path.relpath(self.cachefile, self.tempdir),
       self.itemfile
@@ -191,46 +191,46 @@ def main(args):
   downloads = {item.cachefile: item.url for item in items}
 
   with open(MAKEFILE, 'w') as f:
-    f.write('all: {0}\n'.format(version.pkgfile))
+    f.write(f'all: {version.pkgfile}\n')
 
     for download in sorted(downloads):
       f.write('\n')
-      f.write('{0}:\n'.format(download))
+      f.write(f'{download}:\n')
       f.write('\t@mkdir -p $(dir $@)\n')
-      f.write('\tcurl -f#Lo $@ \'{0}\'\n'.format(downloads[download]))
+      f.write(f'\tcurl -f#Lo $@ \'{downloads[download]}\'\n')
 
     for item in items:
       item.make(f)
 
     f.write('\n')
-    f.write('{0}: {1}\n'.format(version.propsfile, PROPSFILE))
+    f.write(f'{version.propsfile}: {PROPSFILE}\n')
     f.write('\t@mkdir -p $(dir $@)\n')
     f.write('\tcp -f $< $@\n')
 
     f.write('\n')
-    f.write('{0}: {1}\n'.format(version.projfile, version.propsfile))
+    f.write(f'{version.projfile}: {version.propsfile}\n')
     f.write('\t@mkdir -p $(dir $@)\n')
     f.write('\techo \'' +
             '<Project Sdk="Microsoft.NET.Sdk">' +
-            '<Import Project="{0}" />'.format(os.path.relpath(version.propsfile, os.path.dirname(version.projfile))) +
+            f'<Import Project="{os.path.relpath(version.propsfile, os.path.dirname(version.projfile))}" />' +
             '<PropertyGroup>' +
-            '<VersionPrefix>{0}</VersionPrefix>'.format(version.prefix) +
+            f'<VersionPrefix>{version.prefix}</VersionPrefix>' +
             '</PropertyGroup>' +
             '</Project>\' > $@\n')
 
     f.write('\n')
-    f.write('{0}:'.format(version.pkgfile))
-    f.write(' \\\n\t\t{0}'.format(version.projfile))
-    f.write(' \\\n\t\t{0}'.format(version.propsfile))
+    f.write(f'{version.pkgfile}:')
+    f.write(f' \\\n\t\t{version.projfile}')
+    f.write(f' \\\n\t\t{version.propsfile}')
     for item in items:
-      f.write(' \\\n\t\t{0}'.format(item.packfile))
+      f.write(f' \\\n\t\t{item.packfile}')
     f.write('\n')
     f.write('\t@mkdir -p $(dir $@)\n')
-    f.write('\t{0} run --rm '.format(DOCKER) +
+    f.write(f'\t{DOCKER} run --rm ' +
             '-v $(abspath recipes):/io/recipes ' +
             '-v $(abspath $(dir $<)):/io/input ' +
             '-v $(abspath $(dir $@)):/io/output ' +
-            '{0} sh -x -e /io/recipes/{1} "{2}"\n'.format('microsoft/dotnet:latest', 'pack', version.suffix))
+            '{} sh -x -e /io/recipes/{} "{}"\n'.format('microsoft/dotnet:latest', 'pack', version.suffix))
 
   print('prepared', MAKEFILE, 'to make', version.pkgfile)
   return 0

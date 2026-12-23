@@ -15,7 +15,6 @@
 # You should have received a copy of the GNU General Public License along with
 # this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
 # Street, Fifth Floor, Boston, MA 02110-1301 USA.
-from __future__ import division, print_function
 
 import argparse
 import hashlib
@@ -170,7 +169,7 @@ def extract_public_key(args):
     sk = _load_key(args)
     vk = sk.get_verifying_key()
     args.public_keyfile.write(vk.to_string())
-    print("%s public key extracted to %s" % (args.keyfile.name, args.public_keyfile.name))
+    print("{} public key extracted to {}".format(args.keyfile.name, args.public_keyfile.name))
 
 
 def digest_private_key(args):
@@ -179,7 +178,7 @@ def digest_private_key(args):
     digest = hashlib.sha256()
     digest.update(sk.to_string())
     args.digest_file.write(digest.digest())
-    print("SHA-256 digest of private key %s written to %s" % (args.keyfile.name, args.digest_file.name))
+    print("SHA-256 digest of private key {} written to {}".format(args.keyfile.name, args.digest_file.name))
 
 
 # flash encryption key tweaking pattern: the nth bit of the key is

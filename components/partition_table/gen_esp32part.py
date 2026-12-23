@@ -20,8 +20,6 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-from __future__ import print_function, division
-from __future__ import unicode_literals
 import argparse
 import os
 import re
@@ -87,7 +85,7 @@ def critical(msg):
 
 class PartitionTable(list):
     def __init__(self):
-        super(PartitionTable, self).__init__(self)
+        super().__init__(self)
 
     @classmethod
     def from_csv(cls, csv_contents):
@@ -143,7 +141,7 @@ class PartitionTable(list):
                     return x
             raise ValueError("No partition entry named '%s'" % item)
         else:
-            return super(PartitionTable, self).__getitem__(item)
+            return super().__getitem__(item)
 
     def find_by_type(self, ptype, subtype):
         """ Return a partition by type & subtype, returns
@@ -182,7 +180,7 @@ class PartitionTable(list):
 
         # check on duplicate name
         names = [p.name for p in self]
-        duplicates = set(n for n in names if names.count(n) > 1)
+        duplicates = {n for n in names if names.count(n) > 1}
 
         # print sorted duplicate partitions by name
         if len(duplicates) != 0:
@@ -196,9 +194,9 @@ class PartitionTable(list):
         last = None
         for p in sorted(self, key=lambda x:x.offset):
             if p.offset < offset_part_table + PARTITION_TABLE_SIZE:
-                raise InputError("Partition offset 0x%x is below 0x%x" % (p.offset, offset_part_table + PARTITION_TABLE_SIZE))
+                raise InputError("Partition offset 0x{:x} is below 0x{:x}".format(p.offset, offset_part_table + PARTITION_TABLE_SIZE))
             if last is not None and p.offset < last.offset + last.size:
-                raise InputError("Partition at 0x%x overlaps 0x%x-0x%x" % (p.offset, last.offset, last.offset + last.size - 1))
+                raise InputError("Partition at 0x{:x} overlaps 0x{:x}-0x{:x}".format(p.offset, last.offset, last.offset + last.size - 1))
             last = p
 
     def flash_size(self):
@@ -225,7 +223,7 @@ class PartitionTable(list):
                 if data[16:] == md5.digest():
                     continue  # the next iteration will check for the end marker
                 else:
-                    raise InputError("MD5 checksums don't match! (computed: 0x%s, parsed: 0x%s)" % (md5.hexdigest(), binascii.hexlify(data[16:])))
+                    raise InputError("MD5 checksums don't match! (computed: 0x{}, parsed: 0x{})".format(md5.hexdigest(), binascii.hexlify(data[16:])))
             else:
                 md5.update(data)
             result.append(PartitionDefinition.from_binary(data))
@@ -247,7 +245,7 @@ class PartitionTable(list):
         return "\n".join(rows) + "\n"
 
 
-class PartitionDefinition(object):
+class PartitionDefinition:
     MAGIC_BYTES = b"\xAA\x50"
 
     ALIGNMENT = {
@@ -306,7 +304,7 @@ class PartitionDefinition(object):
     def __repr__(self):
         def maybe_hex(x):
             return "0x%x" % x if x is not None else "None"
-        return "PartitionDefinition('%s', 0x%x, 0x%x, %s, %s)" % (self.name, self.type, self.subtype or 0,
+        return "PartitionDefinition('{}', 0x{:x}, 0x{:x}, {}, {})".format(self.name, self.type, self.subtype or 0,
                                                                   maybe_hex(self.offset), maybe_hex(self.size))
 
     def __str__(self):
@@ -351,9 +349,9 @@ class PartitionDefinition(object):
             raise ValidationError(self, "Offset field is not set")
         align = self.ALIGNMENT.get(self.type, 4)
         if self.offset % align:
-            raise ValidationError(self, "Offset 0x%x is not aligned to 0x%x" % (self.offset, align))
+            raise ValidationError(self, "Offset 0x{:x} is not aligned to 0x{:x}".format(self.offset, align))
         if self.size % align and secure:
-            raise ValidationError(self, "Size 0x%x is not aligned to 0x%x" % (self.size, align))
+            raise ValidationError(self, "Size 0x{:x} is not aligned to 0x{:x}".format(self.size, align))
         if self.size is None:
             raise ValidationError(self, "Size field is not set")
 
@@ -442,7 +440,7 @@ def parse_int(v, keywords={}):
         try:
             return keywords[v.lower()]
         except KeyError:
-            raise InputError("Value '%s' is not valid. Known keywords: %s" % (v, ", ".join(keywords)))
+            raise InputError("Value '{}' is not valid. Known keywords: {}".format(v, ", ".join(keywords)))
 
 
 def main():
@@ -520,13 +518,13 @@ def main():
 
 class InputError(RuntimeError):
     def __init__(self, e):
-        super(InputError, self).__init__(e)
+        super().__init__(e)
 
 
 class ValidationError(InputError):
     def __init__(self, partition, message):
-        super(ValidationError, self).__init__(
-            "Partition %s invalid: %s" % (partition.name, message))
+        super().__init__(
+            "Partition {} invalid: {}".format(partition.name, message))
 
 
 if __name__ == '__main__':

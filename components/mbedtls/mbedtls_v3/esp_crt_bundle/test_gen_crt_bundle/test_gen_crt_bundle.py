@@ -29,7 +29,7 @@ ca_crts_all_file    = 'cacrt_all.pem'
 class Py23TestCase(unittest.TestCase):
 
     def __init__(self, *args, **kwargs):
-        super(Py23TestCase, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         try:
             self.assertRaisesRegex
         except AttributeError:

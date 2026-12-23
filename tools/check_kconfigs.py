@@ -14,13 +14,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from __future__ import print_function
-from __future__ import unicode_literals
 import os
 import sys
 import re
 import argparse
-from io import open
 
 # regular expression for matching Kconfig files
 RE_KCONFIG = r'^Kconfig(\.projbuild)?(\.in)?$'
@@ -66,11 +63,11 @@ class InputError(RuntimeError):
     Represents and error on the input
     """
     def __init__(self, path, line_number, error_msg, suggested_line):
-        super(InputError, self).__init__('{}:{}: {}'.format(path, line_number, error_msg))
+        super().__init__(f'{path}:{line_number}: {error_msg}')
         self.suggested_line = suggested_line
 
 
-class BaseChecker(object):
+class BaseChecker:
     """
     Base class for all checker objects
     """
@@ -128,7 +125,7 @@ class IndentAndNameChecker(BaseChecker):
     checks the indentation of each line and configuration names
     """
     def __init__(self, path_in_idf, debug=False):
-        super(IndentAndNameChecker, self).__init__(path_in_idf)
+        super().__init__(path_in_idf)
         self.debug = debug
         self.min_prefix_length = CONFIG_NAME_MIN_PREFIX_LENGTH
 
@@ -192,7 +189,7 @@ class IndentAndNameChecker(BaseChecker):
                                             ''', re.X)
 
     def __exit__(self, type, value, traceback):
-        super(IndentAndNameChecker, self).__exit__(type, value, traceback)
+        super().__exit__(type, value, traceback)
         if len(self.prefix_stack) > 0:
             self.check_common_prefix('', 'EOF')
         if len(self.prefix_stack) != 0:
@@ -359,13 +356,13 @@ class IndentAndNameChecker(BaseChecker):
 
         if current_indent != expected_indent:
             raise InputError(self.path_in_idf, line_number,
-                             'Indentation consists of {} spaces instead of {}'.format(current_indent, expected_indent),
+                             f'Indentation consists of {current_indent} spaces instead of {expected_indent}',
                              (' ' * expected_indent) + line.lstrip())
 
 
 def valid_directory(path):
     if not os.path.isdir(path):
-        raise argparse.ArgumentTypeError("{} is not a valid directory!".format(path))
+        raise argparse.ArgumentTypeError(f"{path} is not a valid directory!")
     return path
 
 
@@ -395,11 +392,11 @@ def main():
             path_in_idf = os.path.relpath(full_path, args.directory)
             if re.search(RE_KCONFIG, filename):
                 if check_ignore_dirs and path_in_idf.startswith(IGNORE_DIRS):
-                    print('{}: Ignored'.format(path_in_idf))
+                    print(f'{path_in_idf}: Ignored')
                     ignore_counter += 1
                     continue
                 suggestions_full_path = full_path + OUTPUT_SUFFIX
-                with open(full_path, 'r', encoding='utf-8') as f, \
+                with open(full_path, encoding='utf-8') as f, \
                         open(suggestions_full_path, 'w', encoding='utf-8', newline='\n') as f_o, \
                         LineRuleChecker(path_in_idf) as line_checker, \
                         SourceChecker(path_in_idf) as source_checker, \
@@ -416,7 +413,7 @@ def main():
                                 failure = True
                                 f_o.write(e.suggested_line)
                     except UnicodeDecodeError:
-                        raise ValueError("The encoding of {} is not Unicode.".format(path_in_idf))
+                        raise ValueError(f"The encoding of {path_in_idf} is not Unicode.")
 
                 if failure:
                     print('{} has been saved with suggestions for resolving the issues. Please note that the '
@@ -427,21 +424,21 @@ def main():
                     sys.exit(1)
                 else:
                     success_couter += 1
-                    print('{}: OK'.format(path_in_idf))
+                    print(f'{path_in_idf}: OK')
                     try:
                         os.remove(suggestions_full_path)
                     except Exception:
                         # not a serious error is when the file cannot be deleted
-                        print('{} cannot be deleted!'.format(suggestions_full_path))
+                        print(f'{suggestions_full_path} cannot be deleted!')
             elif re.search(RE_KCONFIG, filename, re.IGNORECASE):
                 # On Windows Kconfig files are working with different cases!
-                raise ValueError('Incorrect filename of {}. The case should be "Kconfig"!'.format(path_in_idf))
+                raise ValueError(f'Incorrect filename of {path_in_idf}. The case should be "Kconfig"!')
 
     if ignore_counter > 0:
-        print('{} files have been ignored.'.format(ignore_counter))
+        print(f'{ignore_counter} files have been ignored.')
 
     if success_couter > 0:
-        print('{} files have been successfully checked.'.format(success_couter))
+        print(f'{success_couter} files have been successfully checked.')
 
 
 if __name__ == "__main__":

@@ -129,13 +129,6 @@
 #    - Simple GET on /hello/restart_results (returns the leak results)
 
 
-from __future__ import division
-from __future__ import print_function
-from future import standard_library
-standard_library.install_aliases()
-from builtins import str
-from builtins import range
-from builtins import object
 import threading
 import socket
 import time
@@ -147,7 +140,7 @@ import random
 
 _verbose_ = False
 
-class Session(object):
+class Session:
     def __init__(self, addr, port, timeout = 15):
         self.client = socket.create_connection((addr, int(port)), timeout = timeout)
         self.target = addr
@@ -162,7 +155,7 @@ class Session(object):
             self.client.sendall(request.encode());
             if data:
                 self.client.sendall(data.encode())
-        except socket.error as err:
+        except OSError as err:
             self.client.close()
             print("Socket Error in send :", err)
             rval = False
@@ -231,7 +224,7 @@ class Session(object):
                 if len(line_comp) == 2:
                     headers[line_comp[0]] = line_comp[1].lstrip()
             return headers
-        except socket.error as err:
+        except OSError as err:
             self.client.close()
             print("Socket Error in recv :", err)
             return None
@@ -275,7 +268,7 @@ class Session(object):
                     # character to chunked data buffer
                     chunk_data_buf += read_ch
             return read_data
-        except socket.error as err:
+        except OSError as err:
             self.client.close()
             print("Socket Error in recv :", err)
             return None

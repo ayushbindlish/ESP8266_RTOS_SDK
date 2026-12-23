@@ -15,7 +15,6 @@
 # You should have received a copy of the GNU General Public License along with
 # this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
 # Street, Fifth Floor, Boston, MA 02110-1301 USA.
-from __future__ import division, print_function
 
 import argparse
 import os
@@ -90,7 +89,7 @@ EFUSE_BURN_TIMEOUT = 0.250  # seconds
 
 
 def confirm(action, args):
-    print("%s%sThis is an irreversible operation." % (action, "" if action.endswith("\n") else ". "))
+    print("{}{}This is an irreversible operation.".format(action, "" if action.endswith("\n") else ". "))
     if not args.do_not_confirm:
         print("Type 'BURN' (all capitals) to continue.")
         sys.stdout.flush()  # required for Pythons which disable line buffering, ie mingw in mintty
@@ -130,7 +129,7 @@ def efuse_perform_write(esp):
     wait_idle()
 
 
-class EfuseField(object):
+class EfuseField:
     @staticmethod
     def from_tuple(esp, efuse_tuple):
         category = efuse_tuple[7]
@@ -222,8 +221,8 @@ class EfuseMacField(EfuseField):
         if calc_crc == stored_crc:
             valid_msg = "(CRC %02x OK)" % stored_crc
         else:
-            valid_msg = "(CRC %02x invalid - calculated 0x%02x)" % (stored_crc, calc_crc)
-        return "%s %s" % (hexify(self.get_raw(), ":"), valid_msg)
+            valid_msg = "(CRC {:02x} invalid - calculated 0x{:02x})".format(stored_crc, calc_crc)
+        return "{} {}".format(hexify(self.get_raw(), ":"), valid_msg)
 
     def burn(self, new_value):
         # Writing the BLK0 default MAC is not sensible, as it's written in the factory.
@@ -289,7 +288,7 @@ class EfuseSpiPinField(EfuseField):
             raise esptool.FatalError("IO pin %d cannot be set for SPI flash. 0-29, 32 & 33 only." % new_value)
         if new_value > 30:
             new_value -= 2  # values 32,33 map to 30, 31
-        return super(EfuseSpiPinField, self).burn(new_value)
+        return super().burn(new_value)
 
 
 class EfuseVRefField(EfuseField):
@@ -341,7 +340,7 @@ def dump(esp, _efuses, args):
 
 def summary(esp, efuses, args):
     """ Print a human-readable summary of efuse contents """
-    for category in set(e.category for e in efuses):
+    for category in {e.category for e in efuses}:
         print("%s fuses:" % category.title())
         for e in (e for e in efuses if e.category == category):
             raw = e.get_raw()
@@ -399,11 +398,11 @@ def burn_efuse(esp, efuses, args):
                 bit <<= 1
 
     if args.new_value & (efuse.mask >> efuse.shift) != args.new_value:
-        raise esptool.FatalError("Value mask for efuse %s is 0x%x. Value 0x%x is too large." % (efuse.register_name, efuse.mask >> efuse.shift, args.new_value))
+        raise esptool.FatalError("Value mask for efuse {} is 0x{:x}. Value 0x{:x} is too large.".format(efuse.register_name, efuse.mask >> efuse.shift, args.new_value))
     if args.new_value | old_value != args.new_value:
         print("WARNING: New value contains some bits that cannot be cleared (value will be 0x%x)" % (old_value | args.new_value))
 
-    confirm("Burning efuse %s (%s) 0x%x -> 0x%x" % (efuse.register_name, efuse.description, old_value, args.new_value | old_value), args)
+    confirm("Burning efuse {} ({}) 0x{:x} -> 0x{:x}".format(efuse.register_name, efuse.description, old_value, args.new_value | old_value), args)
     burned_value = efuse.burn(args.new_value)
     if burned_value == old_value:
         raise esptool.FatalError("Efuse %s failed to burn. Protected?" % efuse.register_name)
@@ -417,7 +416,7 @@ def read_protect_efuse(esp, efuses, args):
         # make full list of which efuses will be disabled (ie share a read disable bit)
         all_disabling = [e for e in efuses if e.read_disable_bit == efuse.read_disable_bit]
         names = ", ".join(e.register_name for e in all_disabling)
-        confirm("Permanently read-disabling efuse%s %s" % ("s" if len(all_disabling) > 1 else "",names), args)
+        confirm("Permanently read-disabling efuse{} {}".format("s" if len(all_disabling) > 1 else "",names), args)
         efuse.disable_read()
 
 
@@ -429,7 +428,7 @@ def write_protect_efuse(esp, efuses, args):
         # make full list of which efuses will be disabled (ie share a write disable bit)
         all_disabling = [e for e in efuses if e.write_disable_bit == efuse.write_disable_bit]
         names = ", ".join(e.register_name for e in all_disabling)
-        confirm("Permanently write-disabling efuse%s %s" % ("s" if len(all_disabling) > 1 else "",names), args)
+        confirm("Permanently write-disabling efuse{} {}".format("s" if len(all_disabling) > 1 else "",names), args)
         efuse.disable_write()
 
 
@@ -475,7 +474,7 @@ def burn_key(esp, efuses, args):
 
     new_value = keyfile.read(32)
     new = efuse.burn(new_value)
-    print("Burned key data. New value: %s" % (new,))
+    print("Burned key data. New value: {}".format(new))
     if not args.no_protect_key:
         print("Disabling read/write to key efuse block...")
         efuse.disable_write()

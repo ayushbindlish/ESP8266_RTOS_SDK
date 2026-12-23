@@ -18,23 +18,19 @@
 # limitations under the License.
 #
 
-from __future__ import division, print_function
 
 import argparse
 import array
 import binascii
 import codecs
 import datetime
-import distutils.dir_util
 import os
 import random
 import struct
 import sys
 import zlib
-from builtins import bytes, int, range
-from io import open
 
-from future.moves.itertools import zip_longest
+from itertools import zip_longest
 
 try:
     from cryptography.hazmat.backends import default_backend
@@ -62,7 +58,7 @@ def reverse_hexbytes(addr_tmp):
 """ Class for standard NVS page structure """
 
 
-class Page(object):
+class Page:
     PAGE_PARAMS = {
         'max_size': 4096,
         'max_old_blob_size': 1984,
@@ -476,7 +472,7 @@ Binary can later be flashed onto device via a flashing utility.
 """
 
 
-class NVS(object):
+class NVS:
     def __init__(self, fout, input_size, version, encrypt=False, key_input=None):
         self.size = input_size
         self.encrypt = encrypt
@@ -594,7 +590,7 @@ class PageFullError(RuntimeError):
     to accommodate current request
     """
     def __init__(self):
-        super(PageFullError, self).__init__()
+        super().__init__()
 
 
 class InputError(RuntimeError):
@@ -603,7 +599,7 @@ class InputError(RuntimeError):
     """
     def __init__(self, e):
         print('\nError:')
-        super(InputError, self).__init__(e)
+        super().__init__(e)
 
 
 class InsufficientSizeError(RuntimeError):
@@ -612,7 +608,7 @@ class InsufficientSizeError(RuntimeError):
     to accomodate the data in the given csv file
     """
     def __init__(self, e):
-        super(InsufficientSizeError, self).__init__(e)
+        super().__init__(e)
 
 
 def nvs_open(result_obj, input_size, version=None, is_encrypt=False, key=None):
@@ -697,16 +693,16 @@ def set_target_filepath(outdir, filepath):
         if not ext:
             filepath = key_file_name + bin_ext
         elif bin_ext not in ext:
-            sys.exit('Error: `%s`. Only `%s` extension allowed.' % (filepath, bin_ext))
+            sys.exit('Error: `{}`. Only `{}` extension allowed.'.format(filepath, bin_ext))
 
     # Create dir if does not exist
     if not (os.path.isdir(outdir)):
-        distutils.dir_util.mkpath(outdir)
+        os.makedirs(outdir, exist_ok=True)
 
     filedir, filename = os.path.split(filepath)
     filedir = os.path.join(outdir,filedir,'')
     if filedir and not os.path.isdir(filedir):
-        distutils.dir_util.mkpath(filedir)
+        os.makedirs(filedir, exist_ok=True)
 
     if os.path.isabs(filepath):
         if not outdir == os.getcwd():
@@ -740,7 +736,7 @@ def encrypt(args):
         # Check if key file has .bin extension
         filename, ext = os.path.splitext(args.inputkey)
         if bin_ext not in ext:
-            sys.exit('Error: `%s`. Only `%s` extension allowed.' % (args.inputkey, bin_ext))
+            sys.exit('Error: `{}`. Only `{}` extension allowed.'.format(args.inputkey, bin_ext))
         key = bytearray()
         with open(args.inputkey, 'rb') as key_f:
             key = key_f.read(64)
@@ -809,7 +805,7 @@ def decrypt(args):
     for filepath in input_files:
         filename, ext = os.path.splitext(filepath)
         if bin_ext not in ext:
-            sys.exit('Error: `%s`. Only `%s` extension allowed.' % (filepath, bin_ext))
+            sys.exit('Error: `{}`. Only `{}` extension allowed.'.format(filepath, bin_ext))
     with open(args.key,'rb') as decr_key_file:
         decr_key = decr_key_file.read(64)
 
@@ -857,7 +853,7 @@ def generate_key(args):
     keys_outdir = os.path.join(args.outdir,keys_dir, '')
     # Create keys/ dir in <outdir> if does not exist
     if not (os.path.isdir(keys_outdir)):
-        distutils.dir_util.mkpath(keys_outdir)
+        os.makedirs(keys_outdir, exist_ok=True)
     keys_outdir, output_keyfile = set_target_filepath(keys_outdir, args.keyfile)
 
     key = ''.join(random.choice('0123456789abcdef') for _ in range(128)).strip()
@@ -904,10 +900,10 @@ def generate(args, is_encr_enabled=False, encr_key=None):
     if is_encr_enabled and not encr_key:
         encr_key = generate_key(args)
 
-    input_file = open(args.input, 'rt', encoding='utf8')
+    input_file = open(args.input, encoding='utf8')
     output_file = open(args.output, 'wb')
 
-    with open(args.input, 'rt', encoding='utf8') as input_file,\
+    with open(args.input, encoding='utf8') as input_file,\
             open(args.output, 'wb') as output_file,\
             nvs_open(output_file, input_size, args.version, is_encrypt=is_encr_enabled, key=encr_key) as nvs_obj:
 

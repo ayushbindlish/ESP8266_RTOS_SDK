@@ -198,9 +198,9 @@ class PlacementRule():
         if self.specificity == PlacementRule.DEFAULT_SPECIFICITY:
             rule_string = "*(%s)" % (sections_string)
         elif self.specificity == PlacementRule.ARCHIVE_SPECIFICITY:
-            rule_string = "*%s:(%s)" % (archive, sections_string)
+            rule_string = "*{}:({})".format(archive, sections_string)
         else:
-            rule_string = "*%s:%s(%s)" % (archive, obj, sections_string)
+            rule_string = "*{}:{}({})".format(archive, obj, sections_string)
 
         return rule_string
 
@@ -465,7 +465,7 @@ class GenerationModel:
                 if fragment.name in dict_to_append_to.keys():
                     stored = dict_to_append_to[fragment.name].path
                     new = fragment.path
-                    message = "Duplicate definition of fragment '%s' found in %s and %s." % (fragment.name, stored, new)
+                    message = "Duplicate definition of fragment '{}' found in {} and {}.".format(fragment.name, stored, new)
                     raise GenerationException(message)
 
                 dict_to_append_to[fragment.name] = fragment
@@ -558,7 +558,7 @@ class GenerationException(LdGenFailure):
 
     def __str__(self):
         if self.fragment:
-            return "%s\nIn fragment '%s' defined in '%s'." % (self.message, self.fragment.name, self.fragment.path)
+            return "{}\nIn fragment '{}' defined in '{}'.".format(self.message, self.fragment.name, self.fragment.path)
         else:
             return self.message
 

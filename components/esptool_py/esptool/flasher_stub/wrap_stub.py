@@ -79,6 +79,6 @@ def stub_name(filename):
     return os.path.splitext(os.path.basename(filename))[0]
 
 if __name__ == '__main__':
-    stubs = dict( (stub_name(elf_file),wrap_stub(elf_file)) for elf_file in sys.argv[1:-1] )
+    stubs = { stub_name(elf_file):wrap_stub(elf_file) for elf_file in sys.argv[1:-1] }
     print('Dumping to Python snippet file %s.' % sys.argv[-1])
     write_python_snippet(stubs)

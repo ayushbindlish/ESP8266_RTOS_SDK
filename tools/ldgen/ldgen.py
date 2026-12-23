@@ -120,7 +120,7 @@ def main():
                 # ParseException is raised on incorrect grammar
                 # ParseFatalException is raised on correct grammar, but inconsistent contents (ex. duplicate
                 # keys, key unsupported by fragment, unexpected number of values, etc.)
-                raise LdGenFailure("failed to parse %s\n%s" % (fragment_file.name, str(e)))
+                raise LdGenFailure("failed to parse {}\n{}".format(fragment_file.name, str(e)))
             generation_model.add_fragments_from_file(fragment_file)
 
         mapping_rules = generation_model.generate_rules(sections_infos)
@@ -142,7 +142,7 @@ def main():
             with open(output_path, "w") as f:  # only create output file after generation has suceeded
                 f.write(output.read())
     except LdGenFailure as e:
-        print("linker script generation failed for %s\nERROR: %s" % (input_file.name, e))
+        print("linker script generation failed for {}\nERROR: {}".format(input_file.name, e))
         sys.exit(1)
 
 

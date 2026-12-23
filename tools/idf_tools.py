@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# coding=utf-8
 #
 # This script helps installing tools required to use the ESP-IDF, and updating PATH
 # to use the installed tools. It can also create a Python virtual environment,
@@ -206,10 +205,7 @@ def get_env_for_extra_paths(extra_paths):
     """
     env_arg = os.environ.copy()
     new_path = os.pathsep.join(extra_paths) + os.pathsep + env_arg['PATH']
-    if sys.version_info.major == 2:
-        env_arg['PATH'] = new_path.encode('utf8')
-    else:
-        env_arg['PATH'] = new_path
+    env_arg['PATH'] = new_path
     return env_arg
 
 
@@ -239,17 +235,13 @@ def mkdir_p(path):
 
 
 def unpack(filename, destination):
-    info('Extracting {0} to {1}'.format(filename, destination))
+    info(f'Extracting {filename} to {destination}')
     if filename.endswith('tar.gz'):
         archive_obj = tarfile.open(filename, 'r:gz')
     elif filename.endswith('zip'):
         archive_obj = zipfile.ZipFile(filename)
     else:
         raise NotImplementedError('Unsupported archive type')
-    if sys.version_info.major == 2:
-        # This is a workaround for the issue that unicode destination is not handled:
-        # https://bugs.python.org/issue17153
-        destination = str(destination)
     archive_obj.extractall(destination)
 
 
@@ -266,10 +258,10 @@ def strip_container_dirs(path, levels):
     for level in range(levels):
         contents = os.listdir(base_path)
         if len(contents) > 1:
-            raise RuntimeError('at level {}, expected 1 entry, got {}'.format(level, contents))
+            raise RuntimeError(f'at level {level}, expected 1 entry, got {contents}')
         base_path = os.path.join(base_path, contents[0])
         if not os.path.isdir(base_path):
-            raise RuntimeError('at level {}, {} is not a directory'.format(level, contents[0]))
+            raise RuntimeError(f'at level {level}, {contents[0]} is not a directory')
     # get the list of directories/files to move
     contents = os.listdir(base_path)
     for name in contents:
@@ -291,7 +283,7 @@ class DownloadError(RuntimeError):
     pass
 
 
-class IDFToolDownload(object):
+class IDFToolDownload:
     def __init__(self, platform_name, url, size, sha256):
         self.platform_name = platform_name
         self.url = url
@@ -301,7 +293,7 @@ class IDFToolDownload(object):
 
 
 @functools.total_ordering
-class IDFToolVersion(object):
+class IDFToolVersion:
     STATUS_RECOMMENDED = 'recommended'
     STATUS_SUPPORTED = 'supported'
     STATUS_DEPRECATED = 'deprecated'
@@ -354,7 +346,7 @@ OPTIONS_LIST = ['version_cmd',
 IDFToolOptions = namedtuple('IDFToolOptions', OPTIONS_LIST)
 
 
-class IDFTool(object):
+class IDFTool:
     # possible values of 'install' field
     INSTALL_ALWAYS = 'always'
     INSTALL_ON_REQUEST = 'on_request'
@@ -427,7 +419,7 @@ class IDFTool(object):
             version_cmd_result = run_cmd_check_output(cmd, None, extra_paths)
         except OSError:
             # tool is not on the path
-            raise ToolNotFound('Tool {} not found'.format(self.name))
+            raise ToolNotFound(f'Tool {self.name} not found')
         except subprocess.CalledProcessError as e:
             raise ToolExecError('Command {} has returned non-zero exit code ({})\n'.format(
                 ' '.join(self._current_options.version_cmd), e.returncode))
@@ -471,7 +463,7 @@ class IDFTool(object):
             # not in PATH
             pass
         except ToolExecError:
-            warn('tool {} found in path, but failed to run'.format(self.name))
+            warn(f'tool {self.name} found in path, but failed to run')
         else:
             self.version_in_path = ver_str
 
@@ -503,7 +495,7 @@ class IDFTool(object):
         assert(version in self.versions)
         download_obj = self.versions[version].get_download_for_platform(PYTHON_PLATFORM)
         if not download_obj:
-            fatal('No packages for tool {} platform {}!'.format(self.name, PYTHON_PLATFORM))
+            fatal(f'No packages for tool {self.name} platform {PYTHON_PLATFORM}!')
             raise DownloadError()
 
         url = download_obj.url
@@ -513,21 +505,21 @@ class IDFTool(object):
 
         if os.path.isfile(local_path):
             if not self.check_download_file(download_obj, local_path):
-                warn('removing downloaded file {0} and downloading again'.format(archive_name))
+                warn(f'removing downloaded file {archive_name} and downloading again')
                 os.unlink(local_path)
             else:
-                info('file {0} is already downloaded'.format(archive_name))
+                info(f'file {archive_name} is already downloaded')
                 return
 
         downloaded = False
         for retry in range(DOWNLOAD_RETRY_COUNT):
             local_temp_path = local_path + '.tmp'
-            info('Downloading {} to {}'.format(archive_name, local_temp_path))
+            info(f'Downloading {archive_name} to {local_temp_path}')
             urlretrieve(url, local_temp_path, report_progress if not global_non_interactive else None)
             sys.stdout.write("\rDone\n")
             sys.stdout.flush()
             if not self.check_download_file(download_obj, local_temp_path):
-                warn('Failed to download file {}'.format(local_temp_path))
+                warn(f'Failed to download file {local_temp_path}')
                 continue
             os.rename(local_temp_path, local_path)
             downloaded = True
@@ -560,17 +552,17 @@ class IDFTool(object):
         expected_size = download_obj.size
         file_size, file_sha256 = get_file_size_sha256(local_path)
         if file_size != expected_size:
-            warn('file size mismatch for {}, expected {}, got {}'.format(local_path, expected_size, file_size))
+            warn(f'file size mismatch for {local_path}, expected {expected_size}, got {file_size}')
             return False
         if file_sha256 != expected_sha256:
-            warn('hash mismatch for {}, expected {}, got {}'.format(local_path, expected_sha256, file_sha256))
+            warn(f'hash mismatch for {local_path}, expected {expected_sha256}, got {file_sha256}')
             return False
         return True
 
     @classmethod
     def from_json(cls, tool_dict):
         # json.load will return 'str' types in Python 3 and 'unicode' in Python 2
-        expected_str_type = type(u'')
+        expected_str_type = str
 
         # Validate json fields
         tool_name = tool_dict.get('name')
@@ -673,7 +665,7 @@ class IDFTool(object):
         for version_dict in versions:
             version = version_dict.get('name')
             if type(version) is not expected_str_type:
-                raise RuntimeError('version name for tool {} is not a string'.format(tool_name))
+                raise RuntimeError(f'version name for tool {tool_name} is not a string')
 
             version_status = version_dict.get('status')
             if type(version_status) is not expected_str_type and version_status not in IDFToolVersion.STATUS_VALUES:
@@ -751,7 +743,7 @@ def load_tools_info():
     """
     tool_versions_file_name = global_tools_json
 
-    with open(tool_versions_file_name, 'r') as f:
+    with open(tool_versions_file_name) as f:
         tools_info = json.load(f)
 
     return parse_tools_info_json(tools_info)
@@ -788,11 +780,11 @@ def dump_tools_json(tools_info):
 
 
 def get_python_env_path():
-    python_ver_major_minor = '{}.{}'.format(sys.version_info.major, sys.version_info.minor)
+    python_ver_major_minor = f'{sys.version_info.major}.{sys.version_info.minor}'
 
     version_file_path = os.path.join(global_idf_path, 'version.txt')
     if os.path.exists(version_file_path):
-        with open(version_file_path, "r") as version_file:
+        with open(version_file_path) as version_file:
             idf_version_str = version_file.read()
     else:
         idf_version_str = subprocess.check_output(['git', '-C', global_idf_path, 'describe', '--tags'], cwd=global_idf_path, env=os.environ).decode()
@@ -800,7 +792,7 @@ def get_python_env_path():
     idf_version = match.group(1)
 
     idf_python_env_path = os.path.join(global_idf_tools_path, 'python_env',
-                                       'rtos{}_py{}_env'.format(idf_version, python_ver_major_minor))
+                                       f'rtos{idf_version}_py{python_ver_major_minor}_env')
 
     if sys.platform == 'win32':
         subdir = 'Scripts'
@@ -821,11 +813,11 @@ def action_list(args):
         if tool.get_install_type() == IDFTool.INSTALL_NEVER:
             continue
         optional_str = ' (optional)' if tool.get_install_type() == IDFTool.INSTALL_ON_REQUEST else ''
-        info('* {}: {}{}'.format(name, tool.description, optional_str))
+        info(f'* {name}: {tool.description}{optional_str}')
         tool.find_installed_versions()
         versions_for_platform = {k: v for k, v in tool.versions.items() if v.compatible_with_platform()}
         if not versions_for_platform:
-            info('  (no versions compatible with platform {})'.format(PYTHON_PLATFORM))
+            info(f'  (no versions compatible with platform {PYTHON_PLATFORM})')
             continue
         versions_sorted = sorted(versions_for_platform.keys(), key=tool.versions.get, reverse=True)
         for version in versions_sorted:
@@ -884,12 +876,12 @@ def action_export(args):
                 # supported/deprecated version in PATH, use it
                 version_obj = tool.versions[tool.version_in_path]
                 if version_obj.status == IDFToolVersion.STATUS_SUPPORTED:
-                    info('Using a supported version of tool {} found in PATH: {}.'.format(name, tool.version_in_path),
+                    info(f'Using a supported version of tool {name} found in PATH: {tool.version_in_path}.',
                          f=sys.stderr)
-                    info('However the recommended version is {}.'.format(tool.get_recommended_version()),
+                    info(f'However the recommended version is {tool.get_recommended_version()}.',
                          f=sys.stderr)
                 elif version_obj.status == IDFToolVersion.STATUS_DEPRECATED:
-                    warn('using a deprecated version of tool {} found in PATH: {}'.format(name, tool.version_in_path))
+                    warn(f'using a deprecated version of tool {name} found in PATH: {tool.version_in_path}')
                 continue
 
         self_restart_cmd = '{} {}{}'.format(sys.executable, __file__,
@@ -899,7 +891,7 @@ def action_export(args):
         if IDF_TOOLS_EXPORT_CMD:
             prefer_system_hint = ''
         else:
-            prefer_system_hint = ' To use it, run \'{} export --prefer-system\''.format(self_restart_cmd)
+            prefer_system_hint = f' To use it, run \'{self_restart_cmd} export --prefer-system\''
 
         if IDF_TOOLS_INSTALL_CMD:
             install_cmd = to_shell_specific_paths([IDF_TOOLS_INSTALL_CMD])[0]
@@ -912,7 +904,7 @@ def action_export(args):
                 fatal('tool {} has no installed versions. Please run \'{}\' to install it.'.format(
                     tool.name, install_cmd))
                 if tool.version_in_path and tool.version_in_path not in tool.versions:
-                    info('An unsupported version of tool {} was found in PATH: {}. '.format(name, tool.version_in_path) +
+                    info(f'An unsupported version of tool {name} was found in PATH: {tool.version_in_path}. ' +
                          prefer_system_hint, f=sys.stderr)
                 continue
             else:
@@ -968,7 +960,7 @@ def action_export(args):
         export_format = '{}={}'
         export_sep = '\n'
     else:
-        raise NotImplementedError('unsupported export format {}'.format(args.format))
+        raise NotImplementedError(f'unsupported export format {args.format}')
 
     if paths_to_export:
         export_vars['PATH'] = path_sep.join(to_shell_specific_paths(paths_to_export) + [old_path])
@@ -999,13 +991,13 @@ def apply_mirror_prefix_map(args, tool_obj, tool_version):
     if mirror_prefix_map and download_obj:
         for item in mirror_prefix_map:
             if URL_PREFIX_MAP_SEPARATOR not in item:
-                warn('invalid mirror-prefix-map item (missing \'{}\') {}'.format(URL_PREFIX_MAP_SEPARATOR, item))
+                warn(f'invalid mirror-prefix-map item (missing \'{URL_PREFIX_MAP_SEPARATOR}\') {item}')
                 continue
             search, replace = item.split(URL_PREFIX_MAP_SEPARATOR, 1)
             old_url = download_obj.url
             new_url = re.sub(search, replace, old_url)
             if new_url != old_url:
-                info('Changed download URL: {} => {}'.format(old_url, new_url))
+                info(f'Changed download URL: {old_url} => {new_url}')
                 download_obj.url = new_url
                 break
 
@@ -1027,22 +1019,22 @@ def action_install(args):
         else:
             tool_name, tool_version = tool_spec.split('@', 1)
         if tool_name not in tools_info:
-            fatal('unknown tool name: {}'.format(tool_name))
+            fatal(f'unknown tool name: {tool_name}')
             raise SystemExit(1)
         tool_obj = tools_info[tool_name]
         if tool_version is not None and tool_version not in tool_obj.versions:
-            fatal('unknown version for tool {}: {}'.format(tool_name, tool_version))
+            fatal(f'unknown version for tool {tool_name}: {tool_version}')
             raise SystemExit(1)
         if tool_version is None:
             tool_version = tool_obj.get_recommended_version()
         assert tool_version is not None
         tool_obj.find_installed_versions()
-        tool_spec = '{}@{}'.format(tool_name, tool_version)
+        tool_spec = f'{tool_name}@{tool_version}'
         if tool_version in tool_obj.versions_installed:
-            info('Skipping {} (already installed)'.format(tool_spec))
+            info(f'Skipping {tool_spec} (already installed)')
             continue
 
-        info('Installing {}'.format(tool_spec))
+        info(f'Installing {tool_spec}')
         apply_mirror_prefix_map(args, tool_obj, tool_version)
 
         tool_obj.download(tool_version)
@@ -1053,11 +1045,11 @@ def action_install_python_env(args):
     idf_python_env_path, _, virtualenv_python = get_python_env_path()
 
     if args.reinstall and os.path.exists(idf_python_env_path):
-        warn('Removing the existing Python environment in {}'.format(idf_python_env_path))
+        warn(f'Removing the existing Python environment in {idf_python_env_path}')
         shutil.rmtree(idf_python_env_path)
 
     if not os.path.exists(virtualenv_python):
-        info('Creating a new Python environment in {}'.format(idf_python_env_path))
+        info(f'Creating a new Python environment in {idf_python_env_path}')
 
         try:
             import virtualenv   # noqa: F401
@@ -1073,7 +1065,7 @@ def action_install_python_env(args):
     run_args += ['-r', requirements_txt]
     if args.extra_wheels_dir:
         run_args += ['--find-links', args.extra_wheels_dir]
-    info('Installing Python packages from {}'.format(requirements_txt))
+    info(f'Installing Python packages from {requirements_txt}')
     subprocess.check_call(run_args, stdout=sys.stdout, stderr=sys.stderr)
 
 
@@ -1082,14 +1074,14 @@ def action_add_version(args):
     tool_name = args.tool
     tool_obj = tools_info.get(tool_name)
     if not tool_obj:
-        info('Creating new tool entry for {}'.format(tool_name))
+        info(f'Creating new tool entry for {tool_name}')
         tool_obj = IDFTool(tool_name, TODO_MESSAGE, IDFTool.INSTALL_ALWAYS,
                            TODO_MESSAGE, TODO_MESSAGE, [TODO_MESSAGE], TODO_MESSAGE)
         tools_info[tool_name] = tool_obj
     version = args.version
     version_obj = tool_obj.versions.get(version)
     if version not in tool_obj.versions:
-        info('Creating new version {}'.format(version))
+        info(f'Creating new version {version}')
         version_obj = IDFToolVersion(version, IDFToolVersion.STATUS_SUPPORTED)
         tool_obj.versions[version] = version_obj
     url_prefix = args.url_prefix or 'https://%s/' % TODO_MESSAGE
@@ -1102,15 +1094,15 @@ def action_add_version(args):
                 found_platform = platform_id
                 break
         if found_platform is None:
-            info('Could not guess platform for file {}'.format(file_name))
+            info(f'Could not guess platform for file {file_name}')
             found_platform = TODO_MESSAGE
         # Get file size and calculate the SHA256
         file_size, file_sha256 = get_file_size_sha256(file_path)
         url = url_prefix + file_name
-        info('Adding download for platform {}'.format(found_platform))
-        info('    size:   {}'.format(file_size))
-        info('    SHA256: {}'.format(file_sha256))
-        info('    URL:    {}'.format(url))
+        info(f'Adding download for platform {found_platform}')
+        info(f'    size:   {file_size}')
+        info(f'    SHA256: {file_sha256}')
+        info(f'    URL:    {url}')
         version_obj.add_download(found_platform, url, file_size, file_sha256)
     json_str = dump_tools_json(tools_info)
     if not args.output:
@@ -1118,7 +1110,7 @@ def action_add_version(args):
     with open(args.output, 'w') as f:
         f.write(json_str)
         f.write('\n')
-    info('Wrote output to {}'.format(args.output))
+    info(f'Wrote output to {args.output}')
 
 
 def action_rewrite(args):
@@ -1129,7 +1121,7 @@ def action_rewrite(args):
     with open(args.output, 'w') as f:
         f.write(json_str)
         f.write('\n')
-    info('Wrote output to {}'.format(args.output))
+    info(f'Wrote output to {args.output}')
 
 
 def action_validate(args):
@@ -1139,10 +1131,10 @@ def action_validate(args):
         fatal('You need to install jsonschema package to use validate command')
         raise SystemExit(1)
 
-    with open(os.path.join(global_idf_path, TOOLS_FILE), 'r') as tools_file:
+    with open(os.path.join(global_idf_path, TOOLS_FILE)) as tools_file:
         tools_json = json.load(tools_file)
 
-    with open(os.path.join(global_idf_path, TOOLS_SCHEMA_FILE), 'r') as schema_file:
+    with open(os.path.join(global_idf_path, TOOLS_SCHEMA_FILE)) as schema_file:
         schema_json = json.load(schema_file)
     jsonschema.validate(tools_json, schema_json)
     # on failure, this will raise an exception with a fairly verbose diagnostic message
@@ -1221,17 +1213,8 @@ def main(argv):
     global global_idf_tools_path
     global_idf_tools_path = os.environ.get('IDF_TOOLS_PATH') or os.path.expanduser(IDF_TOOLS_PATH_DEFAULT)
 
-    if sys.version_info.major == 2:
-        try:
-            global_idf_tools_path.decode('ascii')
-        except UnicodeDecodeError:
-            fatal('IDF_TOOLS_PATH contains non-ASCII characters: {}'.format(global_idf_tools_path) +
-                  '\nThis is not supported yet with Python 2. ' +
-                  'Please set IDF_TOOLS_PATH to a directory with an ASCII name, or switch to Python 3.')
-            raise SystemExit(1)
-
     if CURRENT_PLATFORM == UNKNOWN_PLATFORM:
-        fatal('Platform {} appears to be unsupported'.format(PYTHON_PLATFORM))
+        fatal(f'Platform {PYTHON_PLATFORM} appears to be unsupported')
         raise SystemExit(1)
 
     global global_tools_json

@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 #
 # gen_kconfig_doc - confgen.py support for generating ReST markup documentation
 #
@@ -20,7 +19,6 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-from __future__ import print_function
 import re
 import kconfiglib
 
@@ -134,8 +132,8 @@ def write_menu_item(f, node):
     f.write('\n\n')
 
     if name:
-        f.write('%s%s\n\n' % (INDENT, node.prompt[0]))
-        f.write('%s:emphasis:`Found in:` %s\n\n' % (INDENT, get_breadcrumbs(node)))
+        f.write('{}{}\n\n'.format(INDENT, node.prompt[0]))
+        f.write('{}:emphasis:`Found in:` {}\n\n'.format(INDENT, get_breadcrumbs(node)))
 
     try:
         if node.help:
@@ -155,7 +153,7 @@ def write_menu_item(f, node):
             if choice_node.help:
                 HELP_INDENT = INDENT * 2
                 fmt_help = format_rest_text(choice_node.help, '  ' + HELP_INDENT)
-                f.write('%s  \n%s\n' % (HELP_INDENT, fmt_help))
+                f.write('{}  \n{}\n'.format(HELP_INDENT, fmt_help))
             choice_node = choice_node.next
 
         f.write('\n\n')

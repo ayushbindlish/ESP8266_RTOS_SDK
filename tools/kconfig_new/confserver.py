@@ -3,7 +3,6 @@
 # Long-running server process uses stdin & stdout to communicate JSON
 # with a caller
 #
-from __future__ import print_function
 import argparse
 import confgen
 import json
@@ -84,7 +83,7 @@ def run_server(kconfig, sdkconfig, default_version=MAX_PROTOCOL_VERSION):
 
     if default_version == 1:
         # V1: no 'visibility' key, send value None for any invisible item
-        values_dict = dict((k, v if visible_dict[k] else False) for (k,v) in config_dict.items())
+        values_dict = {k: v if visible_dict[k] else False for (k,v) in config_dict.items()}
         json.dump({"version": 1, "values": values_dict, "ranges": ranges_dict}, sys.stdout)
     else:
         # V2 onwards: separate visibility from version
@@ -172,7 +171,7 @@ def handle_request(deprecated_options, config, req):
         try:
             config.load_config(req["load"])
         except Exception as e:
-            error += ["Failed to load from %s: %s" % (req["load"], e)]
+            error += ["Failed to load from {}: {}".format(req["load"], e)]
 
     if "set" in req:
         handle_set(config, error, req["set"])
@@ -182,7 +181,7 @@ def handle_request(deprecated_options, config, req):
             print("Saving config to %s..." % req["save"], file=sys.stderr)
             confgen.write_config(deprecated_options, config, req["save"])
         except Exception as e:
-            error += ["Failed to save to %s: %s" % (req["save"], e)]
+            error += ["Failed to save to {}: {}".format(req["save"], e)]
 
     return error
 
@@ -192,7 +191,7 @@ def handle_set(config, error, to_set):
     if missing:
         error.append("The following config symbol(s) were not found: %s" % (", ".join(missing)))
     # replace name keys with the full config symbol for each key:
-    to_set = dict((config.syms[k],v) for (k,v) in to_set.items() if k not in missing)
+    to_set = {config.syms[k]:v for (k,v) in to_set.items() if k not in missing}
 
     # Work through the list of values to set, noting that
     # some may not be immediately applicable (maybe they depend
@@ -225,7 +224,7 @@ def diff(before, after):
     Return a dictionary with the difference between 'before' and 'after',
     for items which are present in 'after' dictionary
     """
-    diff = dict((k,v) for (k,v) in after.items() if before.get(k, None) != v)
+    diff = {k:v for (k,v) in after.items() if before.get(k, None) != v}
     return diff
 
 
@@ -268,7 +267,7 @@ def get_visible(config):
         result[m] = any(v for (n,v) in result.items() if n.parent == m)
 
     # return a dict mapping the node ID to its visibility.
-    result = dict((confgen.get_menu_node_id(n),v) for (n,v) in result.items())
+    result = {confgen.get_menu_node_id(n):v for (n,v) in result.items()}
 
     return result
 

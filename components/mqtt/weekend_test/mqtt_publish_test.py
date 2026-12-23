@@ -1,6 +1,3 @@
-from __future__ import print_function
-from __future__ import unicode_literals
-from builtins import str
 import re
 import sys
 import ssl
@@ -52,7 +49,7 @@ def on_message(client, userdata, msg):
     payload = msg.payload.decode()
     if payload == expected_data:
         expected_count += 1
-        print("[{}] Received...".format(msg.mid))
+        print(f"[{msg.mid}] Received...")
     message_log += "Received data:" + msg.topic + " " + payload + "\n"
 
 
@@ -65,7 +62,7 @@ def test_single_config(dut, transport, qos, repeat, published):
     expected_count = 0
     message_log = ""
     expected_data = sample_string * repeat
-    print("PUBLISH TEST: transport:{}, qos:{}, sequence:{}, sample msg:'{}'".format(transport, qos, published, expected_data))
+    print(f"PUBLISH TEST: transport:{transport}, qos:{qos}, sequence:{published}, sample msg:'{expected_data}'")
     client = None
     try:
         if transport in ["ws", "wss"]:
@@ -80,16 +77,16 @@ def test_single_config(dut, transport, qos, repeat, published):
         print("Connecting...")
         client.connect(broker_host[transport], broker_port[transport], 60)
     except Exception:
-        print("ENV_TEST_FAILURE: Unexpected error while connecting to broker {}: {}:".format(broker_host[transport], sys.exc_info()[0]))
+        print(f"ENV_TEST_FAILURE: Unexpected error while connecting to broker {broker_host[transport]}: {sys.exc_info()[0]}:")
         raise
     # Starting a py-client in a separate thread
     thread1 = Thread(target=mqtt_client_task, args=(client,))
     thread1.start()
-    print("Connecting py-client to broker {}:{}...".format(broker_host[transport], broker_port[transport]))
+    print(f"Connecting py-client to broker {broker_host[transport]}:{broker_port[transport]}...")
     if not event_client_connected.wait(timeout=30):
-        raise ValueError("ENV_TEST_FAILURE: Test script cannot connect to broker: {}".format(broker_host[transport]))
+        raise ValueError(f"ENV_TEST_FAILURE: Test script cannot connect to broker: {broker_host[transport]}")
     client.subscribe(subscribe_topic, qos)
-    dut.write("{} {} {} {} {}".format(transport, sample_string, repeat, published, qos), eol="\n")
+    dut.write(f"{transport} {sample_string} {repeat} {published} {qos}", eol="\n")
     try:
         # waiting till subscribed to defined topic
         dut.expect(re.compile(r"MQTT_EVENT_SUBSCRIBED"), timeout=30)
@@ -105,7 +102,7 @@ def test_single_config(dut, transport, qos, repeat, published):
         if expected_count == published or (expected_count > published and qos == 1):
             print("All data received from ESP32...")
         else:
-            raise ValueError("Not all data received from ESP32: Expected:{}x{}, Received:{}x{}".format(expected_data, published, message_log, expected_count))
+            raise ValueError(f"Not all data received from ESP32: Expected:{expected_data}x{published}, Received:{message_log}x{expected_count}")
     finally:
         event_stop_client.set()
         thread1.join()
@@ -143,14 +140,14 @@ def test_weekend_mqtt_publish(env, extra_data):
     dut1.start_app()
     try:
         ip_address = dut1.expect(re.compile(r" IPv4 address: ([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)"), timeout=30)
-        print("Connected to AP with IP: {}".format(ip_address))
+        print(f"Connected to AP with IP: {ip_address}")
     except DUT.ExpectTimeout:
         print('ENV_TEST_FAILURE: Cannot connect to AP')
         raise
     for qos in [0, 1, 2]:
         for transport in ["tcp", "ssl", "ws", "wss"]:
             if broker_host[transport] is None:
-                print('Skipping transport: {}...'.format(transport))
+                print(f'Skipping transport: {transport}...')
                 continue
             # simple test with empty message
             test_single_config(dut1, transport, qos, 0, 5)
