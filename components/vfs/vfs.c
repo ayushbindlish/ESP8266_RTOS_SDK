@@ -32,6 +32,16 @@
 #endif //CONFIG_VFS_SUPPRESS_SELECT_DEBUG_OUTPUT
 #include "esp_log.h"
 
+/*
+ * Programs read errno, which belongs to the running task. The C library also keeps
+ * a copy in struct _reent, which can be shared by all tasks.
+ */
+static inline void set_errno(struct _reent *r, int error)
+{
+    __errno_r(r) = error;
+    errno = error;
+}
+
 static const char *TAG = "vfs";
 
 #define VFS_MAX_COUNT   8   /* max number of VFS entries (registered filesystems) */
@@ -344,7 +354,7 @@ static const vfs_entry_t* get_vfs_for_path(const char* path)
  */
 #define CHECK_AND_CALL(ret, r, pvfs, func, ...) \
     if (pvfs->vfs.func == NULL) { \
-        __errno_r(r) = ENOSYS; \
+        set_errno(r, ENOSYS); \
         return -1; \
     } \
     if (pvfs->vfs.flags & ESP_VFS_FLAG_CONTEXT_PTR) { \
@@ -356,7 +366,7 @@ static const vfs_entry_t* get_vfs_for_path(const char* path)
 
 #define CHECK_AND_CALLV(r, pvfs, func, ...) \
     if (pvfs->vfs.func == NULL) { \
-        __errno_r(r) = ENOSYS; \
+        set_errno(r, ENOSYS); \
         return; \
     } \
     if (pvfs->vfs.flags & ESP_VFS_FLAG_CONTEXT_PTR) { \
@@ -367,7 +377,7 @@ static const vfs_entry_t* get_vfs_for_path(const char* path)
 
 #define CHECK_AND_CALLP(ret, r, pvfs, func, ...) \
     if (pvfs->vfs.func == NULL) { \
-        __errno_r(r) = ENOSYS; \
+        set_errno(r, ENOSYS); \
         return NULL; \
     } \
     if (pvfs->vfs.flags & ESP_VFS_FLAG_CONTEXT_PTR) { \
@@ -380,7 +390,7 @@ int esp_vfs_open(struct _reent *r, const char * path, int flags, int mode)
 {
     const vfs_entry_t *vfs = get_vfs_for_path(path);
     if (vfs == NULL) {
-        __errno_r(r) = ENOENT;
+        set_errno(r, ENOENT);
         return -1;
     }
     const char *path_within_vfs = translate_path(vfs, path);
@@ -401,10 +411,10 @@ int esp_vfs_open(struct _reent *r, const char * path, int flags, int mode)
         int ret;
         CHECK_AND_CALL(ret, r, vfs, close, fd_within_vfs);
         (void) ret; // remove "set but not used" warning
-        __errno_r(r) = ENOMEM;
+        set_errno(r, ENOMEM);
         return -1;
     }
-    __errno_r(r) = ENOENT;
+    set_errno(r, ENOENT);
     return -1;
 }
 
@@ -413,7 +423,7 @@ ssize_t esp_vfs_write(struct _reent *r, int fd, const void * data, size_t size)
     const vfs_entry_t* vfs = get_vfs_for_fd(fd);
     const int local_fd = get_local_fd(vfs, fd);
     if (vfs == NULL || local_fd < 0) {
-        __errno_r(r) = EBADF;
+        set_errno(r, EBADF);
         return -1;
     }
     ssize_t ret;
@@ -426,7 +436,7 @@ off_t esp_vfs_lseek(struct _reent *r, int fd, off_t size, int mode)
     const vfs_entry_t* vfs = get_vfs_for_fd(fd);
     const int local_fd = get_local_fd(vfs, fd);
     if (vfs == NULL || local_fd < 0) {
-        __errno_r(r) = EBADF;
+        set_errno(r, EBADF);
         return -1;
     }
     off_t ret;
@@ -439,7 +449,7 @@ ssize_t esp_vfs_read(struct _reent *r, int fd, void * dst, size_t size)
     const vfs_entry_t* vfs = get_vfs_for_fd(fd);
     const int local_fd = get_local_fd(vfs, fd);
     if (vfs == NULL || local_fd < 0) {
-        __errno_r(r) = EBADF;
+        set_errno(r, EBADF);
         return -1;
     }
     ssize_t ret;
@@ -453,7 +463,7 @@ ssize_t esp_vfs_pread(int fd, void *dst, size_t size, off_t offset)
     const vfs_entry_t* vfs = get_vfs_for_fd(fd);
     const int local_fd = get_local_fd(vfs, fd);
     if (vfs == NULL || local_fd < 0) {
-        __errno_r(r) = EBADF;
+        set_errno(r, EBADF);
         return -1;
     }
     ssize_t ret;
@@ -467,7 +477,7 @@ ssize_t esp_vfs_pwrite(int fd, const void *src, size_t size, off_t offset)
     const vfs_entry_t* vfs = get_vfs_for_fd(fd);
     const int local_fd = get_local_fd(vfs, fd);
     if (vfs == NULL || local_fd < 0) {
-        __errno_r(r) = EBADF;
+        set_errno(r, EBADF);
         return -1;
     }
     ssize_t ret;
@@ -480,7 +490,7 @@ int esp_vfs_close(struct _reent *r, int fd)
     const vfs_entry_t* vfs = get_vfs_for_fd(fd);
     const int local_fd = get_local_fd(vfs, fd);
     if (vfs == NULL || local_fd < 0) {
-        __errno_r(r) = EBADF;
+        set_errno(r, EBADF);
         return -1;
     }
     int ret;
@@ -499,7 +509,7 @@ int esp_vfs_fstat(struct _reent *r, int fd, struct stat * st)
     const vfs_entry_t* vfs = get_vfs_for_fd(fd);
     const int local_fd = get_local_fd(vfs, fd);
     if (vfs == NULL || local_fd < 0) {
-        __errno_r(r) = EBADF;
+        set_errno(r, EBADF);
         return -1;
     }
     int ret;
@@ -511,7 +521,7 @@ int esp_vfs_stat(struct _reent *r, const char * path, struct stat * st)
 {
     const vfs_entry_t* vfs = get_vfs_for_path(path);
     if (vfs == NULL) {
-        __errno_r(r) = ENOENT;
+        set_errno(r, ENOENT);
         return -1;
     }
     const char* path_within_vfs = translate_path(vfs, path);
@@ -524,12 +534,12 @@ int esp_vfs_link(struct _reent *r, const char* n1, const char* n2)
 {
     const vfs_entry_t* vfs = get_vfs_for_path(n1);
     if (vfs == NULL) {
-        __errno_r(r) = ENOENT;
+        set_errno(r, ENOENT);
         return -1;
     }
     const vfs_entry_t* vfs2 = get_vfs_for_path(n2);
     if (vfs != vfs2) {
-        __errno_r(r) = EXDEV;
+        set_errno(r, EXDEV);
         return -1;
     }
     const char* path1_within_vfs = translate_path(vfs, n1);
@@ -543,7 +553,7 @@ int esp_vfs_unlink(struct _reent *r, const char *path)
 {
     const vfs_entry_t* vfs = get_vfs_for_path(path);
     if (vfs == NULL) {
-        __errno_r(r) = ENOENT;
+        set_errno(r, ENOENT);
         return -1;
     }
     const char* path_within_vfs = translate_path(vfs, path);
@@ -556,12 +566,12 @@ int esp_vfs_rename(struct _reent *r, const char *src, const char *dst)
 {
     const vfs_entry_t* vfs = get_vfs_for_path(src);
     if (vfs == NULL) {
-        __errno_r(r) = ENOENT;
+        set_errno(r, ENOENT);
         return -1;
     }
     const vfs_entry_t* vfs_dst = get_vfs_for_path(dst);
     if (vfs != vfs_dst) {
-        __errno_r(r) = EXDEV;
+        set_errno(r, EXDEV);
         return -1;
     }
     const char* src_within_vfs = translate_path(vfs, src);
@@ -604,7 +614,7 @@ DIR* opendir(const char* name)
     const vfs_entry_t* vfs = get_vfs_for_path(name);
     struct _reent* r = __getreent();
     if (vfs == NULL) {
-        __errno_r(r) = ENOENT;
+        set_errno(r, ENOENT);
         return NULL;
     }
     const char* path_within_vfs = translate_path(vfs, name);
@@ -621,7 +631,7 @@ struct dirent* readdir(DIR* pdir)
     const vfs_entry_t* vfs = get_vfs_for_index(pdir->dd_vfs_idx);
     struct _reent* r = __getreent();
     if (vfs == NULL) {
-       __errno_r(r) = EBADF;
+       set_errno(r, EBADF);
         return NULL;
     }
     struct dirent* ret;
@@ -689,7 +699,7 @@ int mkdir(const char* name, mode_t mode)
     const vfs_entry_t* vfs = get_vfs_for_path(name);
     struct _reent* r = __getreent();
     if (vfs == NULL) {
-        __errno_r(r) = ENOENT;
+        set_errno(r, ENOENT);
         return -1;
     }
     const char* path_within_vfs = translate_path(vfs, name);
@@ -703,7 +713,7 @@ int rmdir(const char* name)
     const vfs_entry_t* vfs = get_vfs_for_path(name);
     struct _reent* r = __getreent();
     if (vfs == NULL) {
-        __errno_r(r) = ENOENT;
+        set_errno(r, ENOENT);
         return -1;
     }
     const char* path_within_vfs = translate_path(vfs, name);
@@ -717,7 +727,7 @@ int _fcntl_r(struct _reent *r, int fd, int cmd, int arg)
     const vfs_entry_t* vfs = get_vfs_for_fd(fd);
     const int local_fd = get_local_fd(vfs, fd);
     if (vfs == NULL || local_fd < 0) {
-        __errno_r(r) = EBADF;
+        set_errno(r, EBADF);
         return -1;
     }
     int ret;
@@ -731,7 +741,7 @@ int ioctl(int fd, int cmd, ...)
     const int local_fd = get_local_fd(vfs, fd);
     struct _reent* r = __getreent();
     if (vfs == NULL || local_fd < 0) {
-        __errno_r(r) = EBADF;
+        set_errno(r, EBADF);
         return -1;
     }
     int ret;
@@ -748,7 +758,7 @@ int fsync(int fd)
     const int local_fd = get_local_fd(vfs, fd);
     struct _reent* r = __getreent();
     if (vfs == NULL || local_fd < 0) {
-        __errno_r(r) = EBADF;
+        set_errno(r, EBADF);
         return -1;
     }
     int ret;
@@ -762,7 +772,7 @@ int access(const char *path, int amode)
     const vfs_entry_t* vfs = get_vfs_for_path(path);
     struct _reent* r = __getreent();
     if (vfs == NULL) {
-        __errno_r(r) = ENOENT;
+        set_errno(r, ENOENT);
         return -1;
     }
     const char* path_within_vfs = translate_path(vfs, path);
@@ -776,7 +786,7 @@ int truncate(const char *path, off_t length)
     const vfs_entry_t* vfs = get_vfs_for_path(path);
     struct _reent* r = __getreent();
     if (vfs == NULL) {
-        __errno_r(r) = ENOENT;
+        set_errno(r, ENOENT);
         return -1;
     }
     const char* path_within_vfs = translate_path(vfs, path);
@@ -863,7 +873,7 @@ int esp_vfs_select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *errorfds
 
     if (nfds > MAX_FDS || nfds < 0) {
         ESP_LOGD(TAG, "incorrect nfds");
-        __errno_r(r) = EINVAL;
+        set_errno(r, EINVAL);
         return -1;
     }
 
@@ -873,7 +883,7 @@ int esp_vfs_select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *errorfds
     const size_t vfs_count = s_vfs_count;
     fds_triple_t *vfs_fds_triple;
     if ((vfs_fds_triple = calloc(vfs_count, sizeof(fds_triple_t))) == NULL) {
-        __errno_r(r) = ENOMEM;
+        set_errno(r, ENOMEM);
         ESP_LOGD(TAG, "calloc is unsuccessful");
         return -1;
     }
@@ -940,7 +950,7 @@ int esp_vfs_select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *errorfds
         sel_sem.is_sem_local = true;
         if ((sel_sem.sem = xSemaphoreCreateBinary()) == NULL) {
             free(vfs_fds_triple);
-            __errno_r(r) = ENOMEM;
+            set_errno(r, ENOMEM);
             ESP_LOGD(TAG, "cannot create select semaphore");
             return -1;
         }
@@ -950,7 +960,7 @@ int esp_vfs_select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *errorfds
 
     if (driver_args == NULL) {
         free(vfs_fds_triple);
-        __errno_r(r) = ENOMEM;
+        set_errno(r, ENOMEM);
         ESP_LOGD(TAG, "calloc is unsuccessful for driver args");
         return -1;
     }
@@ -978,7 +988,7 @@ int esp_vfs_select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *errorfds
                 }
                 free(vfs_fds_triple);
                 free(driver_args);
-                __errno_r(r) = EINTR;
+                set_errno(r, EINTR);
                 ESP_LOGD(TAG, "start_select failed: %s", esp_err_to_name(err));
                 return -1;
             }
@@ -1081,7 +1091,7 @@ int tcgetattr(int fd, struct termios *p)
     const int local_fd = get_local_fd(vfs, fd);
     struct _reent* r = __getreent();
     if (vfs == NULL || local_fd < 0) {
-        __errno_r(r) = EBADF;
+        set_errno(r, EBADF);
         return -1;
     }
     int ret;
@@ -1095,7 +1105,7 @@ int tcsetattr(int fd, int optional_actions, const struct termios *p)
     const int local_fd = get_local_fd(vfs, fd);
     struct _reent* r = __getreent();
     if (vfs == NULL || local_fd < 0) {
-        __errno_r(r) = EBADF;
+        set_errno(r, EBADF);
         return -1;
     }
     int ret;
@@ -1109,7 +1119,7 @@ int tcdrain(int fd)
     const int local_fd = get_local_fd(vfs, fd);
     struct _reent* r = __getreent();
     if (vfs == NULL || local_fd < 0) {
-        __errno_r(r) = EBADF;
+        set_errno(r, EBADF);
         return -1;
     }
     int ret;
@@ -1123,7 +1133,7 @@ int tcflush(int fd, int select)
     const int local_fd = get_local_fd(vfs, fd);
     struct _reent* r = __getreent();
     if (vfs == NULL || local_fd < 0) {
-        __errno_r(r) = EBADF;
+        set_errno(r, EBADF);
         return -1;
     }
     int ret;
@@ -1137,7 +1147,7 @@ int tcflow(int fd, int action)
     const int local_fd = get_local_fd(vfs, fd);
     struct _reent* r = __getreent();
     if (vfs == NULL || local_fd < 0) {
-        __errno_r(r) = EBADF;
+        set_errno(r, EBADF);
         return -1;
     }
     int ret;
@@ -1151,7 +1161,7 @@ pid_t tcgetsid(int fd)
     const int local_fd = get_local_fd(vfs, fd);
     struct _reent* r = __getreent();
     if (vfs == NULL || local_fd < 0) {
-        __errno_r(r) = EBADF;
+        set_errno(r, EBADF);
         return -1;
     }
     int ret;
@@ -1165,7 +1175,7 @@ int tcsendbreak(int fd, int duration)
     const int local_fd = get_local_fd(vfs, fd);
     struct _reent* r = __getreent();
     if (vfs == NULL || local_fd < 0) {
-        __errno_r(r) = EBADF;
+        set_errno(r, EBADF);
         return -1;
     }
     int ret;
@@ -1180,7 +1190,7 @@ int esp_vfs_utime(const char *path, const struct utimbuf *times)
     const vfs_entry_t* vfs = get_vfs_for_path(path);
     struct _reent* r = __getreent();
     if (vfs == NULL) {
-        __errno_r(r) = ENOENT;
+        set_errno(r, ENOENT);
         return -1;
     }
     const char* path_within_vfs = translate_path(vfs, path);
@@ -1203,7 +1213,7 @@ int esp_vfs_poll(struct pollfd *fds, nfds_t nfds, int timeout)
     int ret = 0;
 
     if (fds == NULL) {
-        __errno_r(r) = ENOENT;
+        set_errno(r, ENOENT);
         return -1;
     }
 

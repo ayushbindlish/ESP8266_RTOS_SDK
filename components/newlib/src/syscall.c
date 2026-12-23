@@ -88,5 +88,9 @@ int _getpid_r(struct _reent *r)
 
 int *__errno(void)
 {
+#ifdef CONFIG_FREERTOS_ENABLE_REENT
+    return &__getreent()->_errno;
+#else
     return (int *)pvTaskGetThreadLocalStorageBufferPointer(NULL, ERRNO_TLS_INDEX);
+#endif
 }
