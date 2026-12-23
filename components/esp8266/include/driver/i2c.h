@@ -64,7 +64,7 @@ typedef struct {
     gpio_pullup_t sda_pullup_en;  /*!< Internal GPIO pull mode for I2C sda signal*/
     gpio_num_t scl_io_num;        /*!< GPIO number for I2C scl signal */
     gpio_pullup_t scl_pullup_en;  /*!< Internal GPIO pull mode for I2C scl signal*/
-    uint32_t clk_stretch_tick;    /*!< Clock Stretch time, depending on CPU frequency*/
+    uint32_t clk_stretch_tick;    /*!< How long to wait for a slave that holds down the clock before other tasks may run, depending on CPU frequency*/
 } i2c_config_t;
 
 typedef void *i2c_cmd_handle_t;   /*!< I2C command handle  */
@@ -246,21 +246,20 @@ esp_err_t i2c_master_stop(i2c_cmd_handle_t cmd_handle);
  * @brief I2C master send queued commands.
  *        This function will trigger sending all queued commands.
  *        The task will be blocked until all the commands have been sent out.
- *        The I2C APIs are not thread-safe, if you want to use one I2C port in different tasks,
- *        you need to take care of the multi-thread issue.
+ *        Different tasks can use the same I2C port, one waits until the other has finished.
  *        @note
  *        Only call this function in I2C master mode
  *
  * @param i2c_num I2C port number
  * @param cmd_handle I2C command handler
- * @param ticks_to_wait maximum wait ticks.
+ * @param ticks_to_wait maximum time for the transfer, including the time a slave holds down the clock.
  *
  * @return
  *     - ESP_OK Success
  *     - ESP_ERR_INVALID_ARG Parameter error
  *     - ESP_FAIL Sending command error, slave doesn't ACK the transfer.
  *     - ESP_ERR_INVALID_STATE I2C driver not installed or not in master mode.
- *     - ESP_ERR_TIMEOUT Operation timeout because the bus is busy.
+ *     - ESP_ERR_TIMEOUT The transfer took longer than ticks_to_wait, or another task was using the port.
  */
 esp_err_t i2c_master_cmd_begin(i2c_port_t i2c_num, i2c_cmd_handle_t cmd_handle, TickType_t ticks_to_wait);
 

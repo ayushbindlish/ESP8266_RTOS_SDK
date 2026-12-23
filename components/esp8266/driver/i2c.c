@@ -25,6 +25,8 @@
 
 // Temporary use the FreeRTOS critical function
 #include "FreeRTOS.h"
+#include "freertos/task.h"
+#include "freertos/semphr.h"
 #define ENTER_CRITICAL() portENTER_CRITICAL()
 #define EXIT_CRITICAL() portEXIT_CRITICAL()
 
@@ -55,6 +57,8 @@ static const char *I2C_TAG = "i2c";
 #define I2C_IO_INIT_LEVEL              (1)
 #define I2C_CMD_ALIVE_INTERVAL_TICK    (1000 / portTICK_PERIOD_MS)
 #define I2C_ACKERR_CNT_MAX             (10)
+
+#define I2C_MIN_STRETCH_TICK           (300) /* about 200 us, longer than a normal rise time */
 
 #define i2c_master_wait    os_delay_us
 
@@ -95,6 +99,9 @@ typedef struct {
     i2c_mode_t mode;             /*!< I2C mode, master */
     int status;                  /*!< record current command status, for master mode */
     i2c_cmd_desc_t cmd_link;     /*!< I2C command link */
+    SemaphoreHandle_t mutex;     /*!< taken while a task uses the bus */
+    TickType_t start_tick;       /*!< when the current transfer started */
+    TickType_t ticks_to_wait;    /*!< longest time for the current transfer */
 } i2c_obj_t;
 
 typedef union {
@@ -109,18 +116,53 @@ static i2c_obj_t *p_i2c_obj[I2C_NUM_MAX] = {0};
 static i2c_config_t *i2c_config[I2C_NUM_MAX] = {NULL};
 static i2c_last_state_t *i2c_last_state[I2C_NUM_MAX] = {NULL};
 
-static inline void i2c_master_set_dc(i2c_port_t i2c_num, uint8_t sda, uint8_t scl)
+static bool i2c_master_timed_out(i2c_obj_t *p_i2c)
 {
-    uint32_t i = 0;
-    uint32_t clk_stretch_tick = i2c_config[i2c_num]->clk_stretch_tick;
+    if (p_i2c->status != I2C_STATUS_TIMEOUT && xTaskGetTickCount() - p_i2c->start_tick > p_i2c->ticks_to_wait) {
+        p_i2c->status = I2C_STATUS_TIMEOUT;
+    }
+
+    return p_i2c->status == I2C_STATUS_TIMEOUT;
+}
+
+// An I2C slave is allowed to hold down the clock if it needs to reduce the bus speed. The master, on the other hand,
+// is required to read back the clock signal after releasing it to the high state and wait until the line has actually gone high.
+static void i2c_master_wait_clock(i2c_port_t i2c_num)
+{
+    gpio_num_t scl = i2c_config[i2c_num]->scl_io_num;
+    uint32_t spin = i2c_config[i2c_num]->clk_stretch_tick;
+
+    if (spin < I2C_MIN_STRETCH_TICK) {
+        spin = I2C_MIN_STRETCH_TICK;
+    }
+
+    while (gpio_get_level(scl) == 0) {
+        if (spin > 0) {
+            spin--;
+        } else if (i2c_master_timed_out(p_i2c_obj[i2c_num])) {
+            return;
+        } else {
+            // A long wait: let interrupts and other tasks run
+            EXIT_CRITICAL();
+            vTaskDelay(1);
+            ENTER_CRITICAL();
+        }
+    }
+}
+
+// Must be called in a critical section, which it leaves for a while if the slave holds down the clock for long.
+static void i2c_master_set_dc(i2c_port_t i2c_num, uint8_t sda, uint8_t scl)
+{
+    if (p_i2c_obj[i2c_num]->status == I2C_STATUS_TIMEOUT) {
+        return;
+    }
+
     gpio_set_level(i2c_config[i2c_num]->sda_io_num, sda & 0x1);
     gpio_set_level(i2c_config[i2c_num]->scl_io_num, scl & 0x1);
     if ((i2c_last_state[i2c_num]->scl == 0) && ((scl & 0x1) == 1)) {
-        // An I2C slave is allowed to hold down the clock if it needs to reduce the bus speed. The master, on the other hand, is required to read back the clock signal after releasing it to the high state and wait until the line has actually gone high.
-        while (gpio_get_level(i2c_config[i2c_num]->scl_io_num) == 0 && (i++) < clk_stretch_tick); // Clock stretching
+        i2c_master_wait_clock(i2c_num);
     }
     i2c_last_state[i2c_num]->val = ((sda & 0x1) << 1) | (scl & 0x1);
-
 }
 
 static inline uint8_t i2c_master_get_dc(i2c_port_t i2c_num)
@@ -155,6 +197,14 @@ esp_err_t i2c_driver_install(i2c_port_t i2c_num, i2c_mode_t mode)
         p_i2c->cmd_link.cur = NULL;
         p_i2c->cmd_link.head = NULL;
         p_i2c->cmd_link.free = NULL;
+        p_i2c->mutex = xSemaphoreCreateMutex();
+
+        if (p_i2c->mutex == NULL) {
+            ESP_LOGE(I2C_TAG, I2C_DRIVER_MALLOC_ERR_STR);
+            heap_caps_free(p_i2c);
+            p_i2c_obj[i2c_num] = NULL;
+            return ESP_FAIL;
+        }
     } else {
         ESP_LOGE(I2C_TAG, I2C_DRIVER_ERR_STR);
         return ESP_FAIL;
@@ -165,6 +215,7 @@ esp_err_t i2c_driver_install(i2c_port_t i2c_num, i2c_mode_t mode)
 
         if (i2c_config[i2c_num] == NULL) {
             ESP_LOGE(I2C_TAG, I2C_DRIVER_MALLOC_ERR_STR);
+            vSemaphoreDelete(p_i2c_obj[i2c_num]->mutex);
             heap_caps_free(p_i2c_obj[i2c_num]);
             p_i2c_obj[i2c_num] = NULL;
             return ESP_FAIL;
@@ -181,6 +232,7 @@ esp_err_t i2c_driver_install(i2c_port_t i2c_num, i2c_mode_t mode)
 
         if (i2c_last_state[i2c_num] == NULL) {
             ESP_LOGE(I2C_TAG, I2C_DRIVER_MALLOC_ERR_STR);
+            vSemaphoreDelete(p_i2c_obj[i2c_num]->mutex);
             heap_caps_free(p_i2c_obj[i2c_num]);
             p_i2c_obj[i2c_num] = NULL;
             heap_caps_free(i2c_config[i2c_num]);
@@ -208,6 +260,7 @@ esp_err_t i2c_driver_delete(i2c_port_t i2c_num)
     i2c_last_state[i2c_num] = NULL;
     heap_caps_free(i2c_config[i2c_num]);
     i2c_config[i2c_num] = NULL;
+    vSemaphoreDelete(p_i2c_obj[i2c_num]->mutex);
     heap_caps_free(p_i2c_obj[i2c_num]);
     p_i2c_obj[i2c_num] = NULL;
 
@@ -488,6 +541,7 @@ static void i2c_master_cmd_begin_static(i2c_port_t i2c_num)
 
     while (p_i2c->cmd_link.head) {
         cmd = &p_i2c->cmd_link.head->cmd;
+        ENTER_CRITICAL();
 
         switch (cmd->op_code) {
             case (I2C_CMD_RESTART): {
@@ -503,6 +557,14 @@ static void i2c_master_cmd_begin_static(i2c_port_t i2c_num)
                 p_i2c->status = I2C_STATUS_WRITE;
 
                 for (len = 0; len < cmd->byte_num; len++) {
+                    // Let interrupts run between two bytes
+                    EXIT_CRITICAL();
+                    ENTER_CRITICAL();
+
+                    if (i2c_master_timed_out(p_i2c)) {
+                        break;
+                    }
+
                     dat = 0;
                     retVal = 0;
                     i2c_master_set_dc(i2c_num, i2c_last_state[i2c_num]->sda, 0);
@@ -534,9 +596,10 @@ static void i2c_master_cmd_begin_static(i2c_port_t i2c_num)
                     i2c_master_wait(1);
                     i2c_master_set_dc(i2c_num, 1, 0);
 
-                    if (cmd->ack.en == 1) {
+                    if (cmd->ack.en == 1 && p_i2c->status != I2C_STATUS_TIMEOUT) {
                         if ((retVal & 0x01) != cmd->ack.exp) {
                             p_i2c->status = I2C_STATUS_ACK_ERROR;
+                            EXIT_CRITICAL();
                             return ;
                         }
                     }
@@ -548,6 +611,14 @@ static void i2c_master_cmd_begin_static(i2c_port_t i2c_num)
                 p_i2c->status = I2C_STATUS_READ;
 
                 for (len = 0; len < cmd->byte_num; len++) {
+                    // Let interrupts run between two bytes
+                    EXIT_CRITICAL();
+                    ENTER_CRITICAL();
+
+                    if (i2c_master_timed_out(p_i2c)) {
+                        break;
+                    }
+
                     retVal = 0;
                     i2c_master_set_dc(i2c_num, i2c_last_state[i2c_num]->sda, 0);
 
@@ -591,6 +662,16 @@ static void i2c_master_cmd_begin_static(i2c_port_t i2c_num)
             break;
         }
 
+        EXIT_CRITICAL();
+
+        if (p_i2c->status == I2C_STATUS_TIMEOUT) {
+            // Release the bus
+            gpio_set_level(i2c_config[i2c_num]->sda_io_num, 1);
+            gpio_set_level(i2c_config[i2c_num]->scl_io_num, 1);
+            i2c_last_state[i2c_num]->val = 3;
+            return;
+        }
+
         p_i2c->cmd_link.head = p_i2c->cmd_link.head->next;
     }
 
@@ -607,20 +688,28 @@ esp_err_t i2c_master_cmd_begin(i2c_port_t i2c_num, i2c_cmd_handle_t cmd_handle, 
 
     i2c_obj_t *p_i2c = p_i2c_obj[i2c_num];
     i2c_cmd_desc_t *cmd = (i2c_cmd_desc_t *) cmd_handle;
+    esp_err_t ret;
+
+    if (xSemaphoreTake(p_i2c->mutex, ticks_to_wait) != pdTRUE) {
+        return ESP_ERR_TIMEOUT;
+    }
+
     p_i2c->cmd_link.free = cmd->free;
     p_i2c->cmd_link.cur = cmd->cur;
     p_i2c->cmd_link.head = cmd->head;
     p_i2c->status = I2C_STATUS_IDLE;
-    ENTER_CRITICAL();
-    // start send commands, at most 32 bytes one time, isr handler will process the remaining commands.
+    p_i2c->start_tick = xTaskGetTickCount();
+    p_i2c->ticks_to_wait = ticks_to_wait;
     i2c_master_cmd_begin_static(i2c_num);
-    EXIT_CRITICAL();
 
-    // TODO: Timeout check
     if (p_i2c->status == I2C_STATUS_DONE) {
-        return ESP_OK;
+        ret = ESP_OK;
+    } else if (p_i2c->status == I2C_STATUS_TIMEOUT) {
+        ret = ESP_ERR_TIMEOUT;
     } else {
-        return ESP_FAIL;
+        ret = ESP_FAIL;
     }
 
+    xSemaphoreGive(p_i2c->mutex);
+    return ret;
 }
