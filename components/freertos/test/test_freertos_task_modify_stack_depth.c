@@ -77,9 +77,7 @@ TEST_CASE("Test task modifies itself's stack depth", "[freertos]")
     vTaskDelay(5);
 }
 
-/* Hangs on ESP8266EX. vTaskModifyStackDepth() copies the stack of a waiting task to another place, but pointers to
-   its local variables, like the ones that xSemaphoreTake() uses, still point to the old stack, which is freed. */
-TEST_CASE("Test task modifies other tasks' stack depth", "[freertos][ignore]")
+TEST_CASE("Test task modifies other tasks' stack depth", "[freertos]")
 {
     ESP_LOGD(TAG, "before heap is %u", esp_get_free_heap_size());
 

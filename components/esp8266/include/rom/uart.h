@@ -67,7 +67,15 @@ STATUS uart_tx_one_char(uint8_t TxChar);
   * @return OK for successful.
   *         FAIL for failed.
   */
-STATUS uart_rx_one_char(uint8_t *pRxChar);
+static inline STATUS uart_rx_one_char(uint8_t *pRxChar)
+{
+    /* The function in ROM keeps its state in RAM that belongs to the heap after startup, so do not use it. */
+    if (!((READ_PERI_REG(UART_STATUS(0)) >> UART_RXFIFO_CNT_S) & UART_RXFIFO_CNT)) {
+        return FAIL;
+    }
+    *pRxChar = READ_PERI_REG(UART_FIFO(0)) & 0xff;
+    return OK;
+}
 
 /**
   * @brief Get an input string line from message channel.
