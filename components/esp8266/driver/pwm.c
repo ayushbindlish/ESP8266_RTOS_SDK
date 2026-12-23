@@ -530,6 +530,7 @@ static esp_err_t pwm_obj_malloc(uint8_t channel_num)
     }
 
     if (pwm_obj->channel && pwm_obj->param && pwm_obj->pwm_info && pwm_obj->run_pwm[0].run_pwm_param && pwm_obj->run_pwm[1].run_pwm_param) {
+        memset(pwm_obj->pwm_info, 0, sizeof(pwm_info_t) * channel_num);
         return ESP_OK;
     } else {
         pwm_obj_free();
@@ -610,7 +611,7 @@ esp_err_t pwm_deinit(void)
 
     pwm_obj->init_flag = 0;
 
-    pwm_stop(0xFF); // stop all channel
+    pwm_stop(0); // stop all channels and leave the pins low
     pwm_timer_register(NULL);
     pwm_obj_free();
 
