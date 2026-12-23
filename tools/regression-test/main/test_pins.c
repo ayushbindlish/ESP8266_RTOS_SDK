@@ -101,6 +101,7 @@ static void test_ir_rx(void)
     ir_rx_config_t config = {.io_num = PIN_IR, .buf_len = 64};
     ir_rx_nec_data_t data[4] = {0};
     int good = 0;
+    UBaseType_t priority = uxTaskPriorityGet(NULL);
 
     ir_rx_init(&config);
     gpio_set_direction(PIN_IR, GPIO_MODE_OUTPUT); /* the test drives its own input */
@@ -108,10 +109,12 @@ static void test_ir_rx(void)
 
     for (uint32_t code = 1; code <= 4; code++) {
         DELAY_MS(200);
+        vTaskPrioritySet(NULL, configMAX_PRIORITIES - 1); /* a pause by another task would spoil the signal */
         ir_low_then_high(9000, 4500);
         for (int bit = 0; bit < 32; bit++)
             ir_low_then_high(560, (code * 0x01020304 >> bit) & 1 ? 1690 : 560);
         ir_low_then_high(560, 560);
+        vTaskPrioritySet(NULL, priority);
     }
 
     int count = ir_rx_recv_data(data, 4, 1000 / portTICK_PERIOD_MS);

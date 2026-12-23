@@ -257,7 +257,9 @@ static void test_mqtt(void)
     }
 
     CHECK(s_mqtt_connected == 1 && s_mqtt_subscribed == 1, "MQTT connects and subscribes");
-    CHECK(s_mqtt_acks == 5 && s_mqtt_messages == 10 && s_mqtt_good == 3100,
+    /* QoS 1 is "at least once", the client sends a 600 byte message again if the answer takes more than a second */
+    int again = s_mqtt_messages - 10;
+    CHECK(s_mqtt_acks >= 5 && again >= 0 && again <= 5 && s_mqtt_good == 3100 + 600 * again,
           "MQTT messages come back: %d acks, %d messages, %d good bytes, %d ms", s_mqtt_acks, s_mqtt_messages, s_mqtt_good, waited);
     esp_mqtt_client_stop(client);
     esp_mqtt_client_destroy(client);
