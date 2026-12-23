@@ -240,11 +240,8 @@ TEST_CASE("multiple write is correct", "[wear_levelling]")
 
     check_mem_data(handle, init_val, buff);
 
-    uint32_t start;
-    RSR(CCOUNT, start);
-
-
-    for (int m=0 ; m< 100000 ; m++) {
+    // The time limit that was here did not end the test on ESP8266, so count loops
+    for (int m=0 ; m < 200 ; m++) {
         uint32_t sector = m % TEST_SECTORS_COUNT;
         for (int i=0 ; i< sector_size/sizeof(uint32_t) ; i++) {
             buff[i] = init_val + i +  sector*sector_size;
@@ -252,14 +249,6 @@ TEST_CASE("multiple write is correct", "[wear_levelling]")
         TEST_ESP_OK(wl_erase_range(handle, sector_size*sector, sector_size));
         TEST_ESP_OK(wl_write(handle, sector_size*sector, buff, sector_size));
         check_mem_data(handle, init_val, buff);
-
-        uint32_t end;
-        RSR(CCOUNT, end);
-        uint32_t ms = (end - start) / (esp_clk_cpu_freq() / 1000);
-        printf("loop %4i pass, time= %ims\n", m, ms);
-        if (ms > 10000) {
-            break;
-        }
     }
 
     free(buff);
