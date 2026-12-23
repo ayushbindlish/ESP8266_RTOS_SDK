@@ -1,0 +1,83 @@
+#include "test.h"
+
+#include <pthread.h>
+#include <stdlib.h>
+
+#include "esp8266/eagle_soc.h"
+#include "esp8266/uart_register.h"
+#include "esp_log.h"
+#include "esp_system.h"
+#include "http_auth.h"
+#include "rom/ets_sys.h"
+
+static char s_text[256];
+static int s_len;
+static bool s_capture;
+
+static void capture(int c)
+{
+    if (s_len < (int)sizeof(s_text) - 1)
+        s_text[s_len++] = c;
+    s_text[s_len] = '\0';
+}
+
+/* Replaces the weak function that ets_printf() uses for each character */
+int ets_putc(int c)
+{
+    if (s_capture) {
+        capture(c);
+        return c;
+    }
+    while (((READ_PERI_REG(UART_STATUS(0)) >> UART_TXFIFO_CNT_S) & UART_TXFIFO_CNT) >= 126)
+        ;
+    WRITE_PERI_REG(UART_FIFO(0), c);
+    return c;
+}
+
+static int log_putchar(int c)
+{
+    capture(c);
+    return c;
+}
+
+static int s_once_runs;
+
+static void once_routine(void)
+{
+    s_once_runs++;
+}
+
+void test_system(void)
+{
+    pthread_once_t once = PTHREAD_ONCE_INIT;
+    pthread_once(&once, once_routine);
+    pthread_once(&once, once_routine);
+    CHECK(s_once_runs == 1, "pthread_once() runs the routine once: %d", s_once_runs);
+
+    s_len = 0;
+    s_capture = true;
+    ets_printf("[%.*s][%.2s][%5s][%-4s][%s][%*d][%08x]", 3, "abcdef", "xyz", "ab", "ab", "plain", 4, 7, 0x1234);
+    s_capture = false;
+    CHECK(!strcmp(s_text, "[abc][xy][   ab][ab  ][plain][   7][00001234]"), "ets_printf formats: %s", s_text);
+
+    s_len = 0;
+    esp_log_level_set("*", ESP_LOG_INFO);
+    putchar_like_t old = esp_log_set_putchar(log_putchar);
+    ESP_LOG_BUFFER_HEXDUMP("t", "ESP8266 hexdump test", 20, ESP_LOG_INFO);
+    ESP_LOG_BUFFER_HEX("t", "ab", 2);
+    ESP_LOG_BUFFER_CHAR("t", "text", 4);
+    esp_log_set_putchar(old);
+    esp_log_level_set("*", ESP_LOG_NONE);
+    CHECK(strstr(s_text, "45 53 50 38 32 36 36 20  68 65") && strstr(s_text, "|ESP8266 hexdump |") && strstr(s_text, "|test|")
+          && strstr(s_text, "61 62") && strstr(s_text, ": text"), "ESP_LOG_BUFFER functions print the data");
+    CHECK(esp_log_timestamp() > 0, "esp_log_timestamp() exists");
+
+    esp_http_auth_data_t auth = {
+        .method = "GET", .algorithm = "MD5", .uri = "/x", .realm = "r", .nonce = "n",
+        .qop = "auth", .opaque = "o", .cnonce = 0x0123456789abcdefULL, .nc = 1,
+    };
+    char *digest = http_auth_digest("u", "p", &auth);
+    /* md5(md5("u:r:p") ":n:00000001:0123456789abcdef:auth:" md5("GET:/x")) */
+    CHECK(digest && strstr(digest, "9eb674e3a593b52837b90b2dae59460a") && strstr(digest, "\"0123456789abcdef\""), "HTTP digest login response");
+    free(digest);
+}
