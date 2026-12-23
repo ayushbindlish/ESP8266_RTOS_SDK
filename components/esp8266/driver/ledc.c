@@ -318,15 +318,18 @@ esp_err_t ledc_stop(ledc_mode_t speed_mode, ledc_channel_t channel, uint32_t idl
 {
     LEDC_CHECK(idle_level == 0 || idle_level == 1, "idle_level error", ESP_ERR_INVALID_ARG);
 
-    static uint32_t stop_level_mask = 0x0;
-    if (idle_level == 0){
-        stop_level_mask = stop_level_mask | 0x1 << channel;
-    }
-    else if (idle_level == 1){
-        stop_level_mask = stop_level_mask & ~(0x1 << channel);
-    }
+    LEDC_CHECK(channel < ledc_usr_channel_max && p_ledc_obj[channel] != NULL, "ledc_channel error", ESP_ERR_INVALID_ARG);
+    LEDC_CHECK(channel_queue != NULL, "ledc fade function not installed", ESP_ERR_INVALID_STATE);
 
-    pwm_stop(stop_level_mask);
+    // ledc_task keeps the PWM running for the other channels, so hold this one at a constant level
+    uint32_t duty = idle_level ? ledc_period : 0;
+
+    vTaskSuspendAll();
+    p_ledc_obj[channel]->duty = duty;
+    p_ledc_obj[channel]->duty_p = duty;
+    pwm_set_duty(channel, duty);
+    pwm_start();
+    xTaskResumeAll();
 
     return ESP_OK;
 }
