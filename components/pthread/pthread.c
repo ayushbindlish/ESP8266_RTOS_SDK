@@ -507,7 +507,14 @@ int pthread_once(pthread_once_t *once_control, void (*init_routine)(void))
         return EINVAL;
     }
 
+    portENTER_CRITICAL();
+    int executed = once_control->init_executed;
     once_control->init_executed = 1;
+    portEXIT_CRITICAL();
+
+    if (!executed) {
+        init_routine();
+    }
 
     return 0;
 }
