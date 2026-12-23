@@ -1999,9 +1999,7 @@ BaseType_t xReturn;
 
 		#if ( configUSE_NEWLIB_REENTRANT == 1 )
 		{
-			/* Switch Newlib's _impure_ptr variable to point to the _reent
-			structure specific to the task that will run first. */
-			_impure_ptr = &( pxCurrentTCB->xNewLib_reent );
+			/* Nothing to do, __getreent() finds the structure of the running task. */
 		}
 		#endif /* configUSE_NEWLIB_REENTRANT */
 
@@ -2935,9 +2933,7 @@ void TASK_SW_ATTR vTaskSwitchContext( void )
 
 		#if ( configUSE_NEWLIB_REENTRANT == 1 )
 		{
-			/* Switch Newlib's _impure_ptr variable to point to the _reent
-			structure specific to this task. */
-			_impure_ptr = &( pxCurrentTCB->xNewLib_reent );
+			/* Nothing to do, __getreent() finds the structure of the running task. */
 		}
 		#endif /* configUSE_NEWLIB_REENTRANT */
 	}
@@ -3467,6 +3463,34 @@ static portTASK_FUNCTION( prvIdleTask, pvParameters )
 #endif /* configTHREAD_LOCAL_STORAGE_DELETE_CALLBACKS */
 
 #endif /* configNUM_THREAD_LOCAL_STORAGE_POINTERS */
+/*-----------------------------------------------------------*/
+
+#if ( configUSE_NEWLIB_REENTRANT == 1 )
+
+	/* Called by newlib to find its data for the running task. */
+	struct _reent *__getreent( void )
+	{
+	struct _reent *pxReent;
+
+		if( pxCurrentTCB == NULL )
+		{
+			return _GLOBAL_REENT;
+		}
+
+		pxReent = &( pxCurrentTCB->xNewLib_reent );
+
+		/* The first tasks are created before stdin, stdout and stderr are open. */
+		if( pxReent->_stdout == NULL )
+		{
+			pxReent->_stdin = _GLOBAL_REENT->_stdin;
+			pxReent->_stdout = _GLOBAL_REENT->_stdout;
+			pxReent->_stderr = _GLOBAL_REENT->_stderr;
+		}
+
+		return pxReent;
+	}
+
+#endif /* configUSE_NEWLIB_REENTRANT */
 /*-----------------------------------------------------------*/
 
 #if ( configNUM_THREAD_LOCAL_STORAGE_POINTERS != 0 )

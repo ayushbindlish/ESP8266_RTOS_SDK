@@ -16,11 +16,11 @@ config FREERTOS_UNICORE
 config FREERTOS_ENABLE_REENT
     bool "Enable \"reent\" function"
     default n
-    select NEWLIB_ENABLE
     help
-        Enable "reent" function and FreeRTOS should use "reent" function of newlib.
+        Give each task its own data for the C library (struct _reent), so that functions
+        like strtok(), rand() and localtime() do not share data between tasks.
 
-        The configuration will enable newlib.
+        This makes each task use more memory.
 
 config FREERTOS_NO_AFFINITY
     hex

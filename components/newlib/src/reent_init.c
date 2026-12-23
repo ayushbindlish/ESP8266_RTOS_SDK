@@ -154,7 +154,9 @@ err:
     return -1;
 }
 
+#ifndef CONFIG_FREERTOS_ENABLE_REENT /* otherwise it is in FreeRTOS, one for each task */
 struct _reent* __getreent()
 {
     return _global_impure_ptr;
 }
+#endif
