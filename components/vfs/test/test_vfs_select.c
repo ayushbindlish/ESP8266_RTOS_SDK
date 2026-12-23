@@ -19,6 +19,7 @@
 #include "unity.h"
 #include "freertos/FreeRTOS.h"
 #include "driver/uart.h"
+#include "esp8266/uart_struct.h"
 #include "esp_vfs.h"
 #include "esp_vfs_dev.h"
 #include "esp_vfs_fat.h"
@@ -102,7 +103,6 @@ static void uart1_init(void)
         .parity    = UART_PARITY_DISABLE,
         .stop_bits = UART_STOP_BITS_1,
         .flow_ctrl = UART_HW_FLOWCTRL_DISABLE,
-        .source_clk = UART_SCLK_APB,
     };
     uart_driver_install(UART_NUM_1, 256, 256, 0, NULL, 0);
     uart_param_config(UART_NUM_1, &uart_config);
@@ -129,7 +129,7 @@ static void init(int *uart_fd, int *socket_fd)
     test_case_uses_tcpip();
 
     uart1_init();
-    uart_set_loop_back(UART_NUM_1, true);
+    uart1.conf0.loopback = 1;
 
     *uart_fd = open("/dev/uart/1", O_RDWR);
     TEST_ASSERT_NOT_EQUAL_MESSAGE(*uart_fd, -1, "Cannot open UART");

@@ -21,6 +21,7 @@
 #include <sys/param.h>
 
 #include <unity.h>
+#include "test_utils.h"
 #include <esp_spi_flash.h>
 #include "esp_attr.h"
 
@@ -30,7 +31,7 @@ static size_t start;
 static void setup_tests()
 {
     if (start == 0) {
-        start = 0x90000;
+        start = get_test_data_partition()->address;
         printf("Test data partition @ 0x%x\n", start);
     }
 }

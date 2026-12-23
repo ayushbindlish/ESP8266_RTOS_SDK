@@ -9,8 +9,8 @@
 #include "freertos/task.h"
 #include "freertos/portmacro.h"
 #include "esp_log.h"
-#include "driver/periph_ctrl.h"
-#include "driver/timer.h"
+#include "driver/hw_timer.h"
+#include "esp_timer.h"
 
 #include "esp_event.h"
 #include "esp_event_private.h"
@@ -22,6 +22,10 @@
 #include "unity.h"
 
 #include "test_utils.h"
+
+/* The ESP8266 does not have these */
+#define MALLOC_CAP_DEFAULT              MALLOC_CAP_8BIT
+#define CONFIG_ESP_INT_WDT_TIMEOUT_MS   300
 
 static const char* TAG = "test_event";
 
@@ -274,9 +278,7 @@ static void test_teardown()
     TEST_ASSERT_EQUAL(ESP_OK, esp_event_loop_delete_default());
 }
 
-#define TIMER_DIVIDER         16  //  Hardware timer clock divider
-#define TIMER_SCALE           (TIMER_BASE_CLK / TIMER_DIVIDER)  // convert counter value to seconds
-#define TIMER_INTERVAL0_SEC   (2.0) // sample test interval for the first timer
+#define TIMER_INTERVAL_US     100000
 
 #if CONFIG_ESP_EVENT_POST_FROM_ISR
 static void test_handler_post_from_isr(void* event_handler_arg, esp_event_base_t event_base, int32_t event_id, void* event_data)
@@ -292,18 +294,6 @@ static void test_handler_post_from_isr(void* event_handler_arg, esp_event_base_t
 #if CONFIG_ESP_EVENT_POST_FROM_ISR
 void IRAM_ATTR test_event_on_timer_alarm(void* para)
 {
-    /* Retrieve the interrupt status and the counter value
-       from the timer that reported the interrupt */
-    TIMERG0.hw_timer[TIMER_0].update = 1;
-    uint64_t timer_counter_value =
-        ((uint64_t) TIMERG0.hw_timer[TIMER_0].cnt_high) << 32
-        | TIMERG0.hw_timer[TIMER_0].cnt_low;
-
-    TIMERG0.int_clr_timers.t0 = 1;
-    timer_counter_value += (uint64_t) (TIMER_INTERVAL0_SEC * TIMER_SCALE);
-    TIMERG0.hw_timer[TIMER_0].alarm_high = (uint32_t) (timer_counter_value >> 32);
-    TIMERG0.hw_timer[TIMER_0].alarm_low = (uint32_t) timer_counter_value;
-
     int data = (int) para;
     // Posting events with data more than 4 bytes should fail.
     TEST_ASSERT_EQUAL(ESP_ERR_INVALID_ARG, esp_event_isr_post(s_test_base1, TEST_EVENT_BASE1_EV1, &data, 5, NULL));
@@ -756,7 +746,7 @@ static void performance_test(bool dedicated_task)
 
     TEST_SETUP();
 
-    const char test_base[] = "qwertyuiopasdfghjklzxvbnmmnbvcxzqwertyuiopasdfghjklzxvbnmmnbvcxz";
+    const char test_base[] = "qwertyuiopasdfgh";
 
     #define TEST_CONFIG_BASES  (sizeof(test_base) - 1)
     #define TEST_CONFIG_IDS    (TEST_CONFIG_BASES / 2)
@@ -1192,34 +1182,16 @@ TEST_CASE("can post events from interrupt handler", "[event]")
 {
     SemaphoreHandle_t sem = xSemaphoreCreateBinary();
 
-    /* Select and initialize basic parameters of the timer */
-    timer_config_t config;
-    config.divider = TIMER_DIVIDER;
-    config.counter_dir = TIMER_COUNT_UP;
-    config.counter_en = TIMER_PAUSE;
-    config.alarm_en = TIMER_ALARM_EN;
-    config.intr_type = TIMER_INTR_LEVEL;
-    config.auto_reload = false;
-    timer_init(TIMER_GROUP_0, TIMER_0, &config);
-
-    /* Timer's counter will initially start from value below.
-       Also, if auto_reload is set, this value will be automatically reload on alarm */
-    timer_set_counter_value(TIMER_GROUP_0, TIMER_0, 0x00000000ULL);
-
-    /* Configure the alarm value and the interrupt on alarm. */
-    timer_set_alarm_value(TIMER_GROUP_0, TIMER_0, TIMER_INTERVAL0_SEC * TIMER_SCALE);
-    timer_enable_intr(TIMER_GROUP_0, TIMER_0);
-    timer_isr_register(TIMER_GROUP_0, TIMER_0, test_event_on_timer_alarm,
-        (void *) sem, ESP_INTR_FLAG_IRAM, NULL);
-
-    timer_start(TIMER_GROUP_0, TIMER_0);
-
     TEST_SETUP();
 
     TEST_ASSERT_EQUAL(ESP_OK, esp_event_handler_register(s_test_base1, TEST_EVENT_BASE1_EV1,
                                                         test_handler_post_from_isr, &sem));
 
+    TEST_ASSERT_EQUAL(ESP_OK, hw_timer_init(test_event_on_timer_alarm, (void *) sem));
+    TEST_ASSERT_EQUAL(ESP_OK, hw_timer_alarm_us(TIMER_INTERVAL_US, false));
+
     xSemaphoreTake(sem, portMAX_DELAY);
+    hw_timer_deinit();
 
     TEST_TEARDOWN();
 }

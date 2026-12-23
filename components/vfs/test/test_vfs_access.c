@@ -17,6 +17,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include "unity.h"
+#include "freertos/FreeRTOS.h"
 #include "driver/uart.h"
 #include "esp_vfs.h"
 #include "esp_vfs_dev.h"

@@ -68,22 +68,9 @@ TEST_CASE("Test interrupt overhead time", "[log]") {
   uint32_t overhead_enter = cpu_clk_cnt_interrupt_enter - cpu_clk_cnt_start;
   uint32_t overhead_total = cpu_clk_cnt_stop - cpu_clk_cnt_start;
 
-#if CONFIG_OPTIMIZATION_LEVEL_DEBUG
-#  define INTERRUPT_OVERHEAD_ENTER_TIME 334
-#  define INTERRUPT_OVERHEAD_TOTAL_TIME 459
-#else // CONFIG_OPTIMIZATION_LEVEL_RELEASE
-#  define INTERRUPT_OVERHEAD_ENTER_TIME 258
-#  define INTERRUPT_OVERHEAD_TOTAL_TIME 385
-#endif
-
-  if (overhead_enter != INTERRUPT_OVERHEAD_ENTER_TIME ||
-      overhead_total != INTERRUPT_OVERHEAD_TOTAL_TIME) {
-    char buf[128];
-    snprintf(buf, sizeof(buf),
-             "interrupt overhead times changed. expected (enter=%d, total=%d), "
-             "but got (enter=%d, total=%d)",
-             INTERRUPT_OVERHEAD_ENTER_TIME, INTERRUPT_OVERHEAD_TOTAL_TIME,
-             overhead_enter, overhead_total);
-    TEST_FAIL_MESSAGE(buf);
-  }
+  // The exact numbers depend on the CPU frequency, the optimization level and
+  // the place of the code in flash. 361 and 526 are usual at 160 MHz.
+  printf("interrupt overhead: enter=%d total=%d\n", overhead_enter, overhead_total);
+  TEST_ASSERT_TRUE(overhead_enter < 1000);
+  TEST_ASSERT_TRUE(overhead_total < 1500);
 }

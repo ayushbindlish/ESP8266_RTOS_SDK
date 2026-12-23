@@ -87,7 +87,7 @@ TEST_CASE("(WL) pwrite() works well", "[fatfs][wear_levelling]")
 
 TEST_CASE("(WL) can open maximum number of files", "[fatfs][wear_levelling]")
 {
-    size_t max_files = FOPEN_MAX - 3; /* account for stdin, stdout, stderr */
+    size_t max_files = 5; /* each file needs a buffer of 4 KB, there is no memory for FOPEN_MAX */
     esp_vfs_fat_sdmmc_mount_config_t mount_config = {
         .format_if_mount_failed = true,
         .max_files = max_files

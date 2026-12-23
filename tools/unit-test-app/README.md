@@ -2,6 +2,12 @@
 
 ESP-IDF unit tests are run using Unit Test App. The app can be built with the unit tests for a specific component. Unit tests are in `test` subdirectories of respective components.
 
+# Quick start
+
+`python run.py` builds the tests in groups that fit in flash, runs every test on the board at `/dev/ttyUSB0` and prints the results. `--group storage` runs one group, `--only "[nvs]"` runs the tests with this text in their name or tags, and `--help` shows the rest. Tests that need more hardware, such as an SD card, are skipped.
+
+This needs a board with 4 MB of flash. The tests overwrite what is on it.
+
 # Building Unit Test App
 
 ## GNU Make

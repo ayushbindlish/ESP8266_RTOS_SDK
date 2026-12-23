@@ -19,16 +19,12 @@
 #include <sys/termios.h>
 #include <sys/errno.h>
 #include "unity.h"
-#if CONFIG_IDF_TARGET_ESP32
-#include "esp32/rom/uart.h"
-#elif CONFIG_IDF_TARGET_ESP32S2BETA
-#include "esp32s2beta/rom/uart.h"
-#endif
+#include "rom/uart.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/semphr.h"
 #include "driver/uart.h"
-#include "soc/uart_struct.h"
+#include "esp8266/uart_struct.h"
 #include "esp_vfs_dev.h"
 #include "esp_vfs.h"
 #include "sdkconfig.h"
@@ -36,12 +32,12 @@
 static void fwrite_str_loopback(const char* str, size_t size)
 {
     uart_tx_wait_idle(CONFIG_ESP_CONSOLE_UART_NUM);
-    UART0.conf0.loopback = 1;
+    uart0.conf0.loopback = 1;
     fwrite(str, 1, size, stdout);
     fflush(stdout);
     uart_tx_wait_idle(CONFIG_ESP_CONSOLE_UART_NUM);
     vTaskDelay(2 / portTICK_PERIOD_MS);
-    UART0.conf0.loopback = 0;
+    uart0.conf0.loopback = 0;
 }
 
 static void flush_stdin_stdout(void)
@@ -227,7 +223,6 @@ TEST_CASE("Can use termios for UART", "[vfs]")
         .parity    = UART_PARITY_DISABLE,
         .stop_bits = UART_STOP_BITS_1,
         .flow_ctrl = UART_HW_FLOWCTRL_DISABLE,
-        .source_clk = UART_SCLK_APB,
     };
     uart_driver_install(UART_NUM_1, 256, 256, 0, NULL, 0);
     uart_param_config(UART_NUM_1, &uart_config);
@@ -311,22 +306,23 @@ TEST_CASE("Can use termios for UART", "[vfs]")
         tios.c_ispeed = tios.c_ospeed = B38400;
         TEST_ASSERT_EQUAL(0, tcsetattr(uart_fd, TCSANOW, &tios));
         TEST_ASSERT_EQUAL(0, tcgetattr(uart_fd, &tios_result));
-        TEST_ASSERT_EQUAL(CBAUD, tios_result.c_cflag & CBAUD);
-        TEST_ASSERT_EQUAL(B38400, tios_result.c_ispeed);
-        TEST_ASSERT_EQUAL(B38400, tios_result.c_ospeed);
+        TEST_ASSERT_EQUAL(BOTHER, tios_result.c_cflag & BOTHER);
+        // The divider has no fraction, so 38400 will set it actually to 38406
+        TEST_ASSERT_EQUAL(38406, tios_result.c_ispeed);
+        TEST_ASSERT_EQUAL(38406, tios_result.c_ospeed);
         TEST_ASSERT_EQUAL(ESP_OK, uart_get_baudrate(UART_NUM_1, &baudrate));
-        TEST_ASSERT_EQUAL(38400, baudrate);
+        TEST_ASSERT_EQUAL(38406, baudrate);
 
         tios.c_cflag |= CBAUDEX;
         tios.c_ispeed = tios.c_ospeed = B230400;
         TEST_ASSERT_EQUAL(0, tcsetattr(uart_fd, TCSANOW, &tios));
         TEST_ASSERT_EQUAL(0, tcgetattr(uart_fd, &tios_result));
         TEST_ASSERT_EQUAL(BOTHER, tios_result.c_cflag & BOTHER);
-        // Setting the speed to 230400 will set it actually to 230423
-        TEST_ASSERT_EQUAL(230423, tios_result.c_ispeed);
-        TEST_ASSERT_EQUAL(230423, tios_result.c_ospeed);
+        // Setting the speed to 230400 will set it actually to 230547
+        TEST_ASSERT_EQUAL(230547, tios_result.c_ispeed);
+        TEST_ASSERT_EQUAL(230547, tios_result.c_ospeed);
         TEST_ASSERT_EQUAL(ESP_OK, uart_get_baudrate(UART_NUM_1, &baudrate));
-        TEST_ASSERT_EQUAL(230423, baudrate);
+        TEST_ASSERT_EQUAL(230547, baudrate);
 
         tios.c_cflag |= BOTHER;
         tios.c_ispeed = tios.c_ospeed = 213;

@@ -1,10 +1,5 @@
-set(COMPONENT_SRCDIRS .)
-set(COMPONENT_ADD_INCLUDEDIRS include)
+idf_component_register(SRCS "unity.c" "unity_platform.c"
+                    INCLUDE_DIRS include
+                    PRIV_REQUIRES test_utils)
 
-set(COMPONENT_REQUIRES spi_flash idf_test)
-
-register_component()
-
-if(GCC_NOT_5_2_0)
-    component_compile_options(-Wno-unused-const-variable)
-endif()
+target_compile_options(${COMPONENT_LIB} PRIVATE -Wno-unused-const-variable)

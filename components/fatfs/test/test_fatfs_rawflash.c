@@ -97,7 +97,7 @@ TEST_CASE("(raw) can read file", "[fatfs]")
 
 TEST_CASE("(raw) can open maximum number of files", "[fatfs]")
 {
-    size_t max_files = FOPEN_MAX - 3; /* account for stdin, stdout, stderr */
+    size_t max_files = 5; /* each file needs a buffer of 4 KB, there is no memory for FOPEN_MAX */
     test_setup(max_files);
 
     FILE** files = calloc(max_files, sizeof(FILE*));

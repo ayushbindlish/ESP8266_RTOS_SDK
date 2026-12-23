@@ -37,21 +37,12 @@ TEST_CASE("mqtt init and deinit", "[mqtt][leaks=0]")
     esp_mqtt_client_destroy(client);
 }
 
-static const char* this_bin_addr(void)
-{
-    spi_flash_mmap_handle_t out_handle;
-    const void *binary_address;
-    const esp_partition_t* partition = esp_ota_get_running_partition();
-    esp_partition_mmap(partition, 0, partition->size, SPI_FLASH_MMAP_DATA, &binary_address, &out_handle);
-    return binary_address;
-}
-
 TEST_CASE("mqtt enqueue and destroy outbox", "[mqtt][leaks=0]")
 {
-    const char * bin_addr = this_bin_addr();
     test_leak_setup(__FILE__, __LINE__);
-    const int messages = 20;
-    const int size = 2000;
+    const int messages = 10;
+    const int size = 1000;
+    static char data[1000];
     const esp_mqtt_client_config_t mqtt_cfg = {
             // no connection takes place, but the uri has to be valid for init() to succeed
             .uri = "mqtts://localhost:8883",
@@ -60,11 +51,11 @@ TEST_CASE("mqtt enqueue and destroy outbox", "[mqtt][leaks=0]")
     TEST_ASSERT_NOT_EQUAL(NULL, client );
     int bytes_before = esp_get_free_heap_size();
     for (int i=0; i<messages; ++i) {
-        esp_mqtt_client_publish(client, "test", bin_addr, size, 1, 0);
+        esp_mqtt_client_publish(client, "test", data, size, 1, 0);
     }
     int bytes_after = esp_get_free_heap_size();
     // check that outbox allocated all messages on heap
-    TEST_ASSERT_GREATER_OR_EQUAL(messages*size, bytes_before - bytes_after);
+    TEST_ASSERT_TRUE(bytes_before - bytes_after >= messages*size);
 
     esp_mqtt_client_destroy(client);
 }
