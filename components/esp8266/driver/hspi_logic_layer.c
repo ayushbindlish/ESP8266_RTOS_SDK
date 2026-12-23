@@ -46,7 +46,7 @@ static spi_logic_device_t * spi_logic_device;
 static void IRAM_ATTR hspi_slave_event_callback(int event, void *arg)
 {
     int x;
-    BaseType_t xHigherPriorityTaskWoken;
+    BaseType_t xHigherPriorityTaskWoken = pdFALSE;
     uint32_t status;
     uint32_t trans_done;
     uint32_t data[16];
