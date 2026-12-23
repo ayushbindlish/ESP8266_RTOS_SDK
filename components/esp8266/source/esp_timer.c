@@ -42,6 +42,9 @@ struct esp_timer {
 
 static const char *TAG = "esp_timer";
 
+/* Timer whose callback is running now, only used by the FreeRTOS timer task */
+static struct esp_timer *s_running_timer;
+
 static esp_err_t delete_timer(esp_timer_handle_t timer)
 {
     BaseType_t ret = xTimerDelete(timer->os_timer, portMAX_DELAY);
@@ -58,11 +61,20 @@ static void esp_timer_callback(TimerHandle_t xTimer)
 {
     struct esp_timer *timer = (struct esp_timer *)pvTimerGetTimerID(xTimer);
 
-    timer->cb(timer->arg);
+    if (timer->state != ESP_TIMER_DELETE) {
+        /* A one-shot timer has expired; the callback may start it again */
+        if (timer->state == ESP_TIMER_ONCE)
+            timer->state = ESP_TIMER_STOP;
+
+        s_running_timer = timer;
+        timer->cb(timer->arg);
+        s_running_timer = NULL;
+    }
 
     switch (timer->state) {
         case ESP_TIMER_INIT:
         case ESP_TIMER_STOP:
+        case ESP_TIMER_ONCE: /* started again by the callback */
             break;
         case ESP_TIMER_CYCLE: {
             BaseType_t ret = xTimerReset(timer->os_timer, portMAX_DELAY);
@@ -70,16 +82,6 @@ static void esp_timer_callback(TimerHandle_t xTimer)
                 ESP_LOGE(TAG, "start timer at callback error");
             } else {
                 ESP_LOGD(TAG, "start timer at callback OK");
-            }
-            break;
-        }
-        case ESP_TIMER_ONCE: {
-            BaseType_t ret = xTimerStop(timer->os_timer, portMAX_DELAY);
-            if (ret != pdPASS) {
-                ESP_LOGE(TAG, "stop timer at callback error");
-            } else {
-                timer->state = ESP_TIMER_STOP;
-                ESP_LOGD(TAG, "stop timer at callback OK");
             }
             break;
         }
@@ -226,8 +228,20 @@ esp_err_t esp_timer_delete(esp_timer_handle_t timer)
     assert(timer);
 
     if (xTimerGetTimerDaemonTaskHandle() == xTaskGetCurrentTaskHandle()) {
+        esp_timer_state_t state = timer->state;
+
         timer->state = ESP_TIMER_DELETE;
         ret = ESP_OK;
+
+        /*
+         * The running timer is freed when its callback returns. Any other
+         * timer is made to expire at the next tick, and is freed there without
+         * calling its callback. Do not block: this task empties the queue.
+         */
+        if (timer != s_running_timer && xTimerChangePeriod(timer->os_timer, 1, 0) != pdPASS) {
+            timer->state = state;
+            ret = ESP_ERR_NO_MEM;
+        }
     } else {
         UBaseType_t prio = uxTaskPriorityGet(NULL);
         if (prio >= configTIMER_TASK_PRIORITY)
