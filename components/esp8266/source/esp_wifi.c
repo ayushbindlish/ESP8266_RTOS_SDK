@@ -172,6 +172,9 @@ esp_err_t esp_wifi_init(const wifi_init_config_t *config)
 
             return result;
         }
+    } else {
+        ESP_LOGE(TAG, "Failed to init Wi-Fi (0x%x)", result);
+        return result;
     }
 
     result = tcpip_adapter_set_default_wifi_handlers();
