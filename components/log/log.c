@@ -239,6 +239,11 @@ out:
     ets_printf("\n");
 }
 
+uint32_t esp_log_timestamp(void)
+{
+    return esp_log_early_timestamp();
+}
+
 #ifndef BOOTLOADER_BUILD
 /**
  * @brief Write message into the log
