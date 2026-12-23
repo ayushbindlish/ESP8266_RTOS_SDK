@@ -167,11 +167,18 @@ static inline void update_soc_clk(pm_soc_clk_t *clk)
         slept_us = clk->sleep_us;
     }
 
-    const uint32_t os_ccount = slept_us * g_esp_ticks_per_us + clk->ccount;
+    /* CCOUNT runs freely and CCOMPARE marks the next tick, so account for the
+     * ticks that passed while asleep and put CCOUNT back inside the current one. */
+    extern uint64_t g_esp_os_us;
+    const uint32_t tick_start = soc_get_ccompare() - _xt_tick_divisor;
+    const uint64_t cycles = (uint64_t)slept_us * g_esp_ticks_per_us + (uint32_t)(clk->ccount - tick_start);
+    const uint32_t ticks = cycles / _xt_tick_divisor;
 
-    if (os_ccount >= _xt_tick_divisor) 
-        soc_set_ccompare(os_ccount + 32);
-    soc_set_ccount(os_ccount);
+    soc_set_ccount(tick_start + (uint32_t)(cycles % _xt_tick_divisor));
+    if (ticks) {
+        g_esp_os_us += (uint64_t)ticks * (1000000 / configTICK_RATE_HZ);
+        vTaskStepTick(ticks);
+    }
 
     if (clk->frc2_enable) {
         const uint32_t frc2_cnt = slept_us * FRC2_TICKS_PER_US + clk->frc2_cnt - 1;
