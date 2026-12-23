@@ -706,8 +706,8 @@ esp_err_t spi_deinit(spi_host_t host)
         }
     }
 
-    // Waiting for all transfers to complete
-    while (SPI[host]->cmd.usr);
+    // Waiting for all transfers to complete. In slave mode the driver sets this bit itself, and it stays set.
+    while (spi_object[host]->mode == SPI_MASTER_MODE && SPI[host]->cmd.usr);
 
     // Call the event callback function to send the SPI_DEINIT event
     if (spi_object[host]->event_cb) {
