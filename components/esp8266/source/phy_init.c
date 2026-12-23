@@ -73,6 +73,11 @@ esp_err_t esp_phy_rf_init(const esp_phy_init_data_t* init_data, esp_phy_calibrat
     uint8_t sta_mac[6];
     uint8_t *local_init_data = calloc(1, 256);
 
+    if (local_init_data == NULL) {
+        ESP_LOGE(TAG, "failed to allocate memory for PHY init data");
+        abort();
+    }
+
     memcpy(local_init_data, init_data->params, 128);
     memcpy(local_init_data + 128, calibration_data->rf_cal_data, 128);
 
