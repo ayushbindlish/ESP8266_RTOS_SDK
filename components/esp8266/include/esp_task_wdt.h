@@ -18,6 +18,10 @@
 #include <stdint.h>
 #include "esp_err.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /**
   * @brief  Initialize the Task Watchdog Timer (TWDT)
   *
@@ -35,3 +39,7 @@ esp_err_t esp_task_wdt_init(void);
   *         running task
   */
 void esp_task_wdt_reset(void);
+
+#ifdef __cplusplus
+}
+#endif
