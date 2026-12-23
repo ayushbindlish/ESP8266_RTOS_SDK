@@ -76,7 +76,7 @@ void app_main(void)
         const char *name;
         void (*run)(void);
     } groups[] = {
-        {"timers", test_timers}, {"pins", test_pins}, {"system", test_system}, {"cxx", test_cxx},
+        {"timers", test_timers}, {"pins", test_pins}, {"spi", test_spi}, {"system", test_system}, {"cxx", test_cxx},
         {"net", test_net},       {"tls", test_tls},   {"wifi", test_wifi},
     };
 

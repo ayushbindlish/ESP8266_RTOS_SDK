@@ -36,6 +36,7 @@ int test_connect(int port);
 
 void test_timers(void);
 void test_pins(void);
+void test_spi(void);
 void test_system(void);
 void test_cxx(void);
 void test_net(void);

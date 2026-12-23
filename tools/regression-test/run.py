@@ -104,7 +104,7 @@ def main():
     parser.add_argument('--build-dir', default=os.path.join(HERE, 'build'))
     parser.add_argument('--config', nargs='*', default=[], help='extra sdkconfig lines')
     parser.add_argument('--wifi', help='file with SSID=... and PASS=...')
-    parser.add_argument('--only', nargs='*', default=[], metavar='GROUP', help='timers pins system cxx net tls wifi')
+    parser.add_argument('--only', nargs='*', default=[], metavar='GROUP', help='timers pins spi system cxx net tls wifi')
     parser.add_argument('--timeout', type=int, default=150)
     args = parser.parse_args()
     build_dir = os.path.abspath(args.build_dir)
