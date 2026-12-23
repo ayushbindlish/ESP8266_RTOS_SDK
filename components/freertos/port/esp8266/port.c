@@ -71,7 +71,7 @@ uint64_t g_esp_os_us;
 uint64_t g_esp_os_ticks;
 #endif
 
-#ifndef CONFIG_FREERTOS_RUN_TIME_STATS_USING_CPU_CLK
+#ifdef CONFIG_FREERTOS_RUN_TIME_STATS_USING_CPU_CLK
 uint64_t g_esp_os_cpu_clk;
 #endif
 static uint32_t s_switch_ctx_flag;
