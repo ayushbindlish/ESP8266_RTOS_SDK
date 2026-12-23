@@ -1,5 +1,19 @@
 # ESP8266 RTOS Software Development Kit
 
+> **This is a personal fork, not an official Espressif release.** It is `release/v3.4` with bug fixes, tests and newer
+> libraries. Espressif does not test or support it. It was tested on one ESP8266EX board, a NodeMCU V3.
+>
+> - Fixes in the drivers (I2C, SPI, UART, GPIO, PWM, timers), FreeRTOS, lwIP, mDNS, the HTTP client and server and more.
+>   Some of them are open pull requests of the original repository, with their authors.
+> - mbedTLS 3.6.8 with optional TLS 1.3 is the default, mbedTLS 2.16.12 can still be selected. The `openssl` component
+>   needs mbedTLS 2.
+> - Python 3 only.
+> - Regression tests for the board in [tools/regression-test](tools/regression-test), and the unit tests in
+>   [tools/unit-test-app](tools/unit-test-app) work again.
+> - [tools/time64](tools/time64) builds a compiler with dates after 2038. The normal compiler works too.
+>
+> [All changes](https://github.com/espressif/ESP8266_RTOS_SDK/compare/release/v3.4...ayushbindlish:ESP8266_RTOS_SDK:release/v3.4)
+
 [![Documentation Status](https://readthedocs.com/projects/espressif-esp8266-rtos-sdk/badge/?version=latest)](https://docs.espressif.com/projects/esp8266-rtos-sdk/en/latest/?badge=latest)
 
 
