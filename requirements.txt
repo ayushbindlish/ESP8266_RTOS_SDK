@@ -9,6 +9,6 @@ click>=5.0
 pyserial>=3.3
 cryptography>=2.1.4
 # tools/ldgen does not parse if/else fragments correctly with newer versions
-pyparsing>=2.0.3,<2.4.0
+pyparsing>=2.0.3,<4
 pyelftools>=0.22
 packaging>=20.0

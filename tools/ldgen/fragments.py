@@ -30,9 +30,51 @@ from pyparsing import ZeroOrMore
 from pyparsing import Optional
 from pyparsing import originalTextFor
 from pyparsing import Forward
-from pyparsing import indentedBlock
+from pyparsing import Empty, LineEnd, ParseException, col
 from collections import namedtuple
 import abc
+
+
+def indentedBlock(blockStatementExpr, indentStack, indent=True):
+    """
+    Copy of indentedBlock() from pyparsing 2.3.1 (MIT license, Copyright (c) 2003-2018 Paul T. McGuire).
+    Later versions restore the indentation stack when a block does not match, and the grammar below,
+    which is built while it is being parsed, does not work with that.
+    """
+    def checkPeerIndent(s,l,t):
+        if l >= len(s): return
+        curCol = col(l,s)
+        if curCol != indentStack[-1]:
+            if curCol > indentStack[-1]:
+                raise ParseFatalException(s,l,"illegal nesting")
+            raise ParseException(s,l,"not a peer entry")
+
+    def checkSubIndent(s,l,t):
+        curCol = col(l,s)
+        if curCol > indentStack[-1]:
+            indentStack.append( curCol )
+        else:
+            raise ParseException(s,l,"not a subentry")
+
+    def checkUnindent(s,l,t):
+        if l >= len(s): return
+        curCol = col(l,s)
+        if not(indentStack and curCol < indentStack[-1] and curCol <= indentStack[-2]):
+            raise ParseException(s,l,"not an unindent")
+        indentStack.pop()
+
+    NL = OneOrMore(LineEnd().setWhitespaceChars("\t ").suppress())
+    INDENT = (Empty() + Empty().setParseAction(checkSubIndent)).setName('INDENT')
+    PEER   = Empty().setParseAction(checkPeerIndent).setName('')
+    UNDENT = Empty().setParseAction(checkUnindent).setName('UNINDENT')
+    if indent:
+        smExpr = Group( Optional(NL) +
+            INDENT + (OneOrMore( PEER + Group(blockStatementExpr) + Optional(NL) )) + UNDENT)
+    else:
+        smExpr = Group( Optional(NL) +
+            (OneOrMore( PEER + Group(blockStatementExpr) + Optional(NL) )) )
+    blockStatementExpr.ignore("\\" + LineEnd())
+    return smExpr.setName('indented block')
 
 
 KeyGrammar = namedtuple("KeyGrammar", "grammar min max required")
