@@ -1,12 +1,16 @@
 set(include_dirs platform_include)
 set(srcs src/esp_malloc.c
          src/locks.c
+         src/poll.c
+         src/pread.c
+         src/pwrite.c
          src/random.c
          src/reent_init.c
          src/select.c
          src/syscall.c
          src/termios.c
-         src/time.c)
+         src/time.c
+         src/utime.c)
 
 idf_component_register(SRCS "${srcs}"
                     INCLUDE_DIRS "${include_dirs}"
