@@ -9,10 +9,72 @@
 #include "driver/sigma_delta.h"
 #include "driver/uart.h"
 #include "rom/ets_sys.h"
+#include "esp8266/pin_mux_register.h"
+#include "esp_timer.h"
 
 #define PIN_A 4
 #define PIN_B 5
 #define PIN_IR 14
+#define PIN_JTAG 14 /* belongs to JTAG after reset */
+#define PIN_LOW 15  /* NodeMCU boards pull it down with a resistor stronger than the pull-up in the chip */
+
+static esp_err_t i2c_write(int len, TickType_t ticks)
+{
+    static uint8_t data[250];
+    i2c_cmd_handle_t cmd = i2c_cmd_link_create();
+
+    i2c_master_start(cmd);
+    for (; len > 0; len -= sizeof(data))
+        i2c_master_write(cmd, data, sizeof(data), true);
+    i2c_master_stop(cmd);
+    esp_err_t err = i2c_master_cmd_begin(I2C_NUM_0, cmd, ticks);
+    i2c_cmd_link_delete(cmd);
+    return err;
+}
+
+/* There is no I2C device. A data line that is always low looks like a device that answers every byte,
+ * and a clock line that is always low like a device that holds down the clock for ever. */
+static void test_i2c(void)
+{
+    i2c_config_t answers = {.mode = I2C_MODE_MASTER, .sda_io_num = PIN_LOW, .scl_io_num = PIN_A, .scl_pullup_en = 1, .clk_stretch_tick = 300};
+    i2c_config_t stuck = {.mode = I2C_MODE_MASTER, .sda_io_num = PIN_A, .scl_io_num = PIN_LOW, .sda_pullup_en = 1, .clk_stretch_tick = 300};
+    i2c_config_t nobody = {.mode = I2C_MODE_MASTER, .sda_io_num = PIN_A, .scl_io_num = PIN_B, .sda_pullup_en = 1, .scl_pullup_en = 1, .clk_stretch_tick = 300};
+
+    i2c_driver_install(I2C_NUM_0, I2C_MODE_MASTER);
+    i2c_param_config(I2C_NUM_0, &answers);
+    int64_t us = esp_timer_get_time();
+    TickType_t ticks = xTaskGetTickCount();
+    esp_err_t err = i2c_write(1000, 1000);
+    ticks = xTaskGetTickCount() - ticks;
+    int expected = (esp_timer_get_time() - us) / 1000 / portTICK_PERIOD_MS;
+    CHECK(err == ESP_OK, "I2C write of 1000 bytes: 0x%x", err);
+    CHECK(expected > 2 && abs((int)ticks - expected) <= 1, "I2C lets interrupts run: %d of %d ticks", (int)ticks, expected);
+    CHECK(i2c_write(1000, 2) == ESP_ERR_TIMEOUT, "I2C transfer longer than its timeout");
+
+    i2c_param_config(I2C_NUM_0, &stuck);
+    ticks = xTaskGetTickCount();
+    err = i2c_write(250, 20);
+    ticks = xTaskGetTickCount() - ticks;
+    CHECK(err == ESP_ERR_TIMEOUT && ticks >= 20 && ticks <= 23, "I2C clock held down: 0x%x after %d ticks", err, (int)ticks);
+
+    i2c_param_config(I2C_NUM_0, &nobody);
+    err = i2c_write(250, 20);
+    CHECK(err == ESP_FAIL, "I2C without a device: 0x%x", err);
+    i2c_driver_delete(I2C_NUM_0);
+}
+
+static void test_gpio_direction(void)
+{
+    PIN_FUNC_SELECT(PERIPHS_IO_MUX_MTMS_U, FUNC_MTMS);
+    gpio_set_direction(PIN_JTAG, GPIO_MODE_OUTPUT);
+    gpio_set_level(PIN_JTAG, 1);
+    int high = gpio_get_level(PIN_JTAG);
+    gpio_set_level(PIN_JTAG, 0);
+    int low = gpio_get_level(PIN_JTAG);
+    int gpio = READ_PERI_REG(PERIPHS_IO_MUX_MTMS_U) >> 4 & 3;
+    gpio_set_direction(PIN_JTAG, GPIO_MODE_INPUT);
+    CHECK(high == 1 && low == 0 && gpio == 3, "gpio_set_direction() makes GPIO%d a GPIO: %d %d, function %d", PIN_JTAG, high, low, gpio);
+}
 
 /* Percentage of the time that a pin is high */
 static int high_percent(int pin)
@@ -140,6 +202,8 @@ void test_pins(void)
     int stopped = high_percent(PIN_A);
     CHECK(abs(running - 50) < 5 && stopped == 0, "pwm_deinit() leaves the pin low: %d%% then %d%%", running, stopped);
 
+    test_gpio_direction();
+    test_i2c();
     test_ir_rx();
     test_uart_without_tx_buffer();
     test_ledc(); /* last: the ledc task cannot be stopped */

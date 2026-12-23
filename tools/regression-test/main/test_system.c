@@ -47,8 +47,44 @@ static void once_routine(void)
     s_once_runs++;
 }
 
+#ifdef CONFIG_FREERTOS_ENABLE_REENT
+static volatile int s_other_done;
+
+static void other_strtok(void *arg)
+{
+    char text[] = "x y";
+
+    strtok(text, " ");
+    printf("%s", ""); /* must work in a task that starts late */
+    s_other_done = strtok(NULL, " ")[0] == 'y';
+    vTaskDelete(NULL);
+}
+
+static void test_reent(void)
+{
+    char text[] = "a b";
+
+    strtok(text, " ");
+    xTaskCreate(other_strtok, "strtok", 2048, NULL, 10, NULL);
+    DELAY_MS(50);
+    char *next = strtok(NULL, " ");
+    CHECK(s_other_done && next && !strcmp(next, "b"), "each task has its own strtok()");
+
+    int before = esp_get_free_heap_size();
+    for (int i = 0; i < 20; i++) {
+        xTaskCreate(other_strtok, "strtok", 2048, NULL, 10, NULL);
+        DELAY_MS(30);
+    }
+    int lost = before - (int)esp_get_free_heap_size();
+    CHECK(lost < 200, "deleted tasks free their C library data: %d bytes lost", lost);
+}
+#endif
+
 void test_system(void)
 {
+#ifdef CONFIG_FREERTOS_ENABLE_REENT
+    test_reent();
+#endif
     pthread_once_t once = PTHREAD_ONCE_INIT;
     pthread_once(&once, once_routine);
     pthread_once(&once, once_routine);

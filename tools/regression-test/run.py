@@ -9,6 +9,7 @@ or in a file with the lines SSID=... and PASS=... (see --wifi).
 """
 import argparse
 import os
+import re
 import subprocess
 import sys
 import time
@@ -55,7 +56,7 @@ def read_wifi(path):
     return '{}\t{}\n'.format(values['SSID'], values['PASS']) if values.get('SSID') else '\n'
 
 
-def monitor(port, wifi, timeout):
+def monitor(port, wifi, only, timeout):
     device = serial.Serial(port, BAUD, timeout=0.1)
     device.dtr = False
     device.rts = True  # hold the board in reset
@@ -70,18 +71,21 @@ def monitor(port, wifi, timeout):
         data += device.read(256)
         while b'\n' in data:
             line, data = data.split(b'\n', 1)
-            text = line.decode('latin-1').strip()
-            if text == 'WIFI?':
+            text = re.sub(r'\x1b\[[0-9;]*m', '', line.decode('latin-1')).strip()  # the Wi-Fi library prints colours
+            if text == 'GROUPS?':
+                if started:
+                    print('CRASH the board restarted')
+                    return False
+                started = True
+                time.sleep(0.1)
+                device.write((','.join(only) + '\n').encode())
+            elif text == 'WIFI?':
                 time.sleep(0.1)
                 device.write(wifi.encode())
-            elif text.startswith('== timers') and started:
-                print('CRASH the board restarted')
-                return False
-            elif text.startswith(('PASS', 'FAIL', 'SKIP', '==', 'mbedTLS', 'lowest')):
-                print(text)
-                started = True
+            elif text.startswith(('no connection', 'read ', 'PASS', 'FAIL', 'SKIP', '==', 'mbedTLS', 'lowest')):
+                print(text, flush=True)
             elif text.startswith('DONE'):
-                print(text)
+                print(text, flush=True)
                 return text.endswith('failed=0')
             elif 'Guru Meditation' in text or 'abort()' in text or 'smashing' in text or 'PC   ' in text:
                 print('CRASH', text)
@@ -100,6 +104,7 @@ def main():
     parser.add_argument('--build-dir', default=os.path.join(HERE, 'build'))
     parser.add_argument('--config', nargs='*', default=[], help='extra sdkconfig lines')
     parser.add_argument('--wifi', help='file with SSID=... and PASS=...')
+    parser.add_argument('--only', nargs='*', default=[], metavar='GROUP', help='timers pins system cxx net tls wifi')
     parser.add_argument('--timeout', type=int, default=150)
     args = parser.parse_args()
     build_dir = os.path.abspath(args.build_dir)
@@ -109,7 +114,7 @@ def main():
     if args.no_run:
         return
     flash(build_dir, args.port)
-    sys.exit(0 if monitor(args.port, read_wifi(args.wifi), args.timeout) else 1)
+    sys.exit(0 if monitor(args.port, read_wifi(args.wifi), args.only, args.timeout) else 1)
 
 
 if __name__ == '__main__':

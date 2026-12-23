@@ -3,10 +3,12 @@
 
 #include "esp_event.h"
 #include "esp_system.h"
+#include "esp_timer.h"
 #include "esp_tls.h"
 #include "esp_wifi.h"
 
-#define HOST "valid-isrgrootx1.letsencrypt.org"
+
+#define HOST "www.howsmyssl.com" /* its certificate leads to ISRG Root X1 */
 
 extern const char isrg_root_x1_pem[] asm("_binary_isrg_root_x1_pem_start");
 extern const char other_ca_pem[] asm("_binary_other_ca_pem_start");
@@ -32,21 +34,29 @@ static bool wait_for_ip(void)
     return s_got_ip;
 }
 
-static int https_get(const char *ca, const char **version)
+/* Returns the HTTP status, or -1. cert_flags is not 0 when the certificate was refused. */
+static int https_get(const char *host, const char *ca, const char **version, int *cert_flags)
 {
     static char reply[256];
     esp_tls_cfg_t cfg = {.cacert_buf = (const unsigned char *)ca, .cacert_bytes = strlen(ca) + 1, .timeout_ms = 20000};
     esp_tls_t *tls = esp_tls_init();
-    int status = -1;
+    int status = -1, code = 0;
 
-    if (esp_tls_conn_new_sync(HOST, strlen(HOST), 443, &cfg, tls) == 1) {
-        static const char request[] = "GET / HTTP/1.0\r\nHost: " HOST "\r\n\r\n";
+    *cert_flags = 0;
+    int64_t start = esp_timer_get_time();
+    if (esp_tls_conn_new_sync(host, strlen(host), 443, &cfg, tls) == 1) {
+        char request[80];
+        snprintf(request, sizeof(request), "GET / HTTP/1.0\r\nHost: %s\r\n\r\n", host);
         *version = mbedtls_ssl_get_version(&tls->ssl);
         esp_tls_conn_write(tls, request, strlen(request));
         memset(reply, 0, sizeof(reply));
-        esp_tls_conn_read(tls, reply, sizeof(reply) - 1);
+        int got = esp_tls_conn_read(tls, reply, sizeof(reply) - 1);
+        printf("read %d bytes after %d ms\n", got, (int)((esp_timer_get_time() - start) / 1000));
         if (!strncmp(reply, "HTTP/1.", 7))
             status = atoi(reply + 9);
+    } else {
+        esp_err_t err = esp_tls_get_and_clear_last_error(tls->error_handle, &code, cert_flags);
+        printf("no connection to %s after %d ms: error 0x%x, mbedTLS -0x%x, certificate flags 0x%x\n", host, (int)((esp_timer_get_time() - start) / 1000), err, code < 0 ? -code : code, *cert_flags);
     }
     esp_tls_conn_delete(tls);
     return status;
@@ -76,15 +86,16 @@ void test_wifi(void)
     if (!connected)
         return;
 
-    int status = https_get(isrg_root_x1_pem, &version);
+    int flags;
+    int status = https_get(HOST, isrg_root_x1_pem, &version, &flags);
     CHECK(status == 200, "HTTPS from the internet: status %d %s, free heap %d", status, version, (int)esp_get_free_heap_size());
-    status = https_get(other_ca_pem, &version);
-    CHECK(status == -1, "HTTPS refuses an unknown CA");
+    status = https_get(HOST, other_ca_pem, &version, &flags);
+    CHECK(status == -1 && flags != 0, "HTTPS refuses an unknown CA");
 
     esp_wifi_disconnect();
     DELAY_MS(200);
     CHECK(wait_for_ip(), "Wi-Fi reconnects");
-    status = https_get(isrg_root_x1_pem, &version);
+    status = https_get(HOST, isrg_root_x1_pem, &version, &flags);
     CHECK(status == 200, "HTTPS after reconnecting: status %d", status);
     esp_event_handler_unregister(WIFI_EVENT, ESP_EVENT_ANY_ID, on_event);
     esp_wifi_stop();

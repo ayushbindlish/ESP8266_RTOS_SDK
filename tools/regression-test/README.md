@@ -13,10 +13,12 @@ Each command ends with exit code 0 when everything passes.
 
 ## Board tests
 
-- Nothing has to be wired to the board. The tests use GPIO2, 4, 5 and 14 (D4, D2, D1 and D5 on a
-  NodeMCU), so disconnect anything that is attached to those pins.
+- Nothing has to be wired to the board. The tests use GPIO2, 4, 5, 14 and 15 (D4, D2, D1, D5 and D8 on
+  a NodeMCU), so disconnect anything that is attached to those pins.
 - The test program replaces the program on the board.
 - Use `-p` for a port other than `/dev/ttyUSB0`.
+- `--only GROUP ...` runs some groups only: `timers pins system cxx net tls wifi`.
+- The I2C checks need the resistor that pulls GPIO15 down, which every NodeMCU has.
 - Test with other options like this:
   `python run.py --build-dir build_tls13 --config CONFIG_MBEDTLS_V3=y CONFIG_MBEDTLS_SSL_PROTO_TLS1_3=y`
 
@@ -31,6 +33,9 @@ outside the SDK:
 and run `python run.py --wifi FILE`. The name and password are sent over USB when the test runs. They are
 not compiled into the program or stored in flash.
 
+The HTTPS server must have an RSA certificate that leads to ISRG Root X1, and must wait at least 10 seconds for
+the handshake. letsencrypt.org, for example, hangs up after about 4 seconds, which is too short for this chip.
+
 ## Adding a test
 
 Add a `CHECK(condition, "what is checked")` to the matching `main/test_*.c` file. Make sure that it fails
@@ -40,6 +45,7 @@ The keys in `main/certs` were made for these tests and protect nothing.
 
 ## Not covered
 
+- I2C with a real device
 - SPI slave mode (needs a second board)
 - Whether joining an open network with the same name is refused (needs a second access point)
 - The one byte overflow in the WebSocket client handshake (the test runs that code, but cannot see the overflow)

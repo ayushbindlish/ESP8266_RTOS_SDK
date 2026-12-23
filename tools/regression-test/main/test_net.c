@@ -250,11 +250,15 @@ static void test_mqtt(void)
         DELAY_MS(100);
     for (int i = 0; i < 10; i++) /* 20 bytes at QoS 0, 600 bytes at QoS 1 */
         esp_mqtt_client_publish(client, "t", message, i % 2 ? 600 : 20, i % 2, 0);
-    DELAY_MS(1500);
+    int waited = 0;
+    while (waited < 15000 && (s_mqtt_acks < 5 || s_mqtt_messages < 10)) {
+        DELAY_MS(50);
+        waited += 50;
+    }
 
     CHECK(s_mqtt_connected == 1 && s_mqtt_subscribed == 1, "MQTT connects and subscribes");
     CHECK(s_mqtt_acks == 5 && s_mqtt_messages == 10 && s_mqtt_good == 3100,
-          "MQTT messages come back: %d acks, %d messages, %d good bytes", s_mqtt_acks, s_mqtt_messages, s_mqtt_good);
+          "MQTT messages come back: %d acks, %d messages, %d good bytes, %d ms", s_mqtt_acks, s_mqtt_messages, s_mqtt_good, waited);
     esp_mqtt_client_stop(client);
     esp_mqtt_client_destroy(client);
 }

@@ -16,20 +16,25 @@ void test_count(bool ok)
     ok ? s_passed++ : s_failed++;
 }
 
-bool test_wifi_credentials(char *ssid, size_t ssid_len, char *pass, size_t pass_len)
+/* Print a question for run.py and read its answer, one line. Empty if nobody answers. */
+static void ask(const char *question, char *line, int size)
 {
-    char line[128] = {0};
+    int n = 0;
 
     uart_driver_install(UART_NUM_0, 256, 0, 0, NULL, 0);
-    printf("WIFI?\n");
+    printf("%s\n", question);
     fflush(stdout);
-
-    int n = 0;
-    while (n < (int)sizeof(line) - 1 && uart_read_bytes(UART_NUM_0, (uint8_t *)&line[n], 1, 3000 / portTICK_PERIOD_MS) == 1 && line[n] != '\n')
+    while (n < size - 1 && uart_read_bytes(UART_NUM_0, (uint8_t *)&line[n], 1, 3000 / portTICK_PERIOD_MS) == 1 && line[n] != '\n')
         n++;
     line[n] = '\0';
     uart_driver_delete(UART_NUM_0);
+}
 
+bool test_wifi_credentials(char *ssid, size_t ssid_len, char *pass, size_t pass_len)
+{
+    char line[128];
+
+    ask("WIFI?", line, sizeof(line));
     char *tab = strchr(line, '\t');
     if (!tab)
         return false;
@@ -80,7 +85,12 @@ void app_main(void)
     tcpip_adapter_init();
     esp_event_loop_create_default();
 
+    char only[64];
+    ask("GROUPS?", only, sizeof(only));
+
     for (int i = 0; i < sizeof(groups) / sizeof(groups[0]); i++) {
+        if (only[0] && !strstr(only, groups[i].name))
+            continue;
         printf("== %s (free heap %d)\n", groups[i].name, (int)esp_get_free_heap_size());
         groups[i].run();
     }
