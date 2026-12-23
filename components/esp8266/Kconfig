@@ -354,6 +354,10 @@ config ESP8266_WIFI_CONNECT_OPEN_ROUTER_WHEN_PWD_IS_SET
         When this option is enabled, ESP8266 will connect to open router even if wifi password is set, otherwise 
         ESP8266 will not connect to open router when wifi password is set.
 
+        When this option is disabled, esp_wifi_set_config() changes sta.threshold.authmode in the caller's
+        wifi_config_t from WIFI_AUTH_OPEN to WIFI_AUTH_WEP if there is a password. To use the same variable for an
+        open network later, clear the password and set sta.threshold.authmode to WIFI_AUTH_OPEN again.
+
 config ESP8266_WIFI_ENABLE_WPA3_SAE
     bool "Enable WPA3-Personal"
     default y

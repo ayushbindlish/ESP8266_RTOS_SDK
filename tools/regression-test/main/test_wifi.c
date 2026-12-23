@@ -62,11 +62,43 @@ static int https_get(const char *host, const char *ca, const char **version, int
     return status;
 }
 
+/* Does the network have no password? Then somebody may have set up another access point with the same name. */
+static bool is_open(const uint8_t *ssid)
+{
+    wifi_scan_config_t scan = {.ssid = (uint8_t *)ssid};
+    wifi_ap_record_t ap;
+    uint16_t count = 1;
+
+    return esp_wifi_scan_start(&scan, true) == ESP_OK && esp_wifi_scan_get_ap_records(&count, &ap) == ESP_OK && count == 1 &&
+           ap.authmode == WIFI_AUTH_OPEN;
+}
+
+static void test_open_network(wifi_config_t *config)
+{
+    esp_wifi_connect();
+    CHECK(!wait_for_ip(), "Wi-Fi with a password does not join an open network (last disconnect reason %d)", s_reason);
+
+    /* Without a password it has to work, or the check above means nothing */
+    esp_wifi_stop();
+    DELAY_MS(500);
+    s_got_ip = false;
+    memset(config->sta.password, 0, sizeof(config->sta.password));
+    /* esp_wifi_set_config() changed this to WIFI_AUTH_WEP because there was a password, see
+       ESP8266_WIFI_CONNECT_OPEN_ROUTER_WHEN_PWD_IS_SET */
+    config->sta.threshold.authmode = WIFI_AUTH_OPEN;
+    esp_err_t err = esp_wifi_set_config(ESP_IF_WIFI_STA, config);
+    esp_wifi_start();
+    esp_err_t err2 = esp_wifi_connect();
+    bool connected = wait_for_ip();
+    CHECK(connected, "Wi-Fi without a password joins the same network (errors 0x%x 0x%x, last disconnect reason %d)", err, err2, s_reason);
+}
+
 void test_wifi(void)
 {
     wifi_config_t config = {0};
     wifi_init_config_t init = WIFI_INIT_CONFIG_DEFAULT();
     const char *version = "";
+    int flags, status;
 
     if (!test_wifi_credentials((char *)config.sta.ssid, sizeof(config.sta.ssid), (char *)config.sta.password, sizeof(config.sta.password))) {
         printf("SKIP no Wi-Fi network given\n");
@@ -80,14 +112,17 @@ void test_wifi(void)
     esp_wifi_set_mode(WIFI_MODE_STA);
     esp_wifi_set_config(ESP_IF_WIFI_STA, &config);
     esp_wifi_start();
+    if (is_open(config.sta.ssid)) {
+        test_open_network(&config);
+        goto end;
+    }
     esp_wifi_connect();
     bool connected = wait_for_ip();
     CHECK(connected, "Wi-Fi connects and gets an address (last disconnect reason %d)", s_reason);
     if (!connected)
-        return;
+        goto end;
 
-    int flags;
-    int status = https_get(HOST, isrg_root_x1_pem, &version, &flags);
+    status = https_get(HOST, isrg_root_x1_pem, &version, &flags);
     CHECK(status == 200, "HTTPS from the internet: status %d %s, free heap %d", status, version, (int)esp_get_free_heap_size());
     status = https_get(HOST, other_ca_pem, &version, &flags);
     CHECK(status == -1 && flags != 0, "HTTPS refuses an unknown CA");
@@ -97,6 +132,7 @@ void test_wifi(void)
     CHECK(wait_for_ip(), "Wi-Fi reconnects");
     status = https_get(HOST, isrg_root_x1_pem, &version, &flags);
     CHECK(status == 200, "HTTPS after reconnecting: status %d", status);
+end:
     esp_event_handler_unregister(WIFI_EVENT, ESP_EVENT_ANY_ID, on_event);
     esp_wifi_stop();
     esp_wifi_deinit();

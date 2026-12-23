@@ -37,6 +37,9 @@ outside the SDK:
 and run `python run.py --wifi FILE`. The name and password are sent over USB when the test runs. They are
 not compiled into the program or stored in flash.
 
+If you remove the password of that access point but keep PASS in the file, the same command checks instead that a
+station with a password does not join an open network with the name it knows.
+
 The HTTPS server must have an RSA certificate that leads to ISRG Root X1, and must wait at least 10 seconds for
 the handshake. letsencrypt.org, for example, hangs up after about 4 seconds, which is too short for this chip.
 
