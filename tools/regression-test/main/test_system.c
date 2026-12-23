@@ -1,5 +1,8 @@
 #include "test.h"
 
+#include <errno.h>
+#include <fcntl.h>
+
 #include <pthread.h>
 #include <stdlib.h>
 
@@ -82,6 +85,9 @@ static void test_reent(void)
 
 void test_system(void)
 {
+    errno = 0;
+    int fd = open("/no/such/file", O_RDONLY);
+    CHECK(fd == -1 && errno == ENOENT, "opening a missing file sets errno: %d", errno);
 #ifdef CONFIG_FREERTOS_ENABLE_REENT
     test_reent();
 #endif
