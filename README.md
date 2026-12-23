@@ -32,6 +32,8 @@ Please ensure that all your production-related work are tracked with the release
 With this new model, we can push out bug fixes more quickly and achieve simpler maintenance.
 
 ## Roadmap
+> This is an old plan by Espressif, from before v3.0. The SDK has had the esp-idf style since v3.0, but it was never merged into esp-idf.
+
 *ESP8266_RTOS_SDK*'s framework is quite outdated and different from the current *[esp-idf](https://github.com/espressif/esp-idf)* and we are planning to migrate *ESP8266_RTOS_SDK* to *esp-idf* eventually after *v2.0.0*.
 
 However, we will firstly provide a new version of ESP8266 SDK (*ESP8266_RTOS_SDK v3.0*), which shares the same framework with *esp-idf* (esp-idf style), as a work-around, because the multi-CPU architecture is not supported by *esp-idf* for the time being.
@@ -66,11 +68,11 @@ If you are still using old version SDK(< 3.0), please use toolchain v4.8.5, as f
 
 ## Get ESP8266_RTOS_SDK
 
-Besides the toolchain (that contains programs to compile and build the application), you also need ESP8266 specific API / libraries. They are provided by Espressif in [ESP8266_RTOS_SDK](https://github.com/espressif/ESP8266_RTOS_SDK) repository. To get it, open terminal, navigate to the directory you want to put ESP8266_RTOS_SDK, and clone it using `git clone` command:
+Besides the toolchain (that contains programs to compile and build the application), you also need ESP8266 specific API / libraries. This fork provides them in the [ESP8266_RTOS_SDK](https://github.com/ayushbindlish/ESP8266_RTOS_SDK) repository. To get it, open terminal, navigate to the directory you want to put ESP8266_RTOS_SDK, and clone it using `git clone` command:
 
 ```
 cd ~/esp
-git clone https://github.com/espressif/ESP8266_RTOS_SDK.git
+git clone --recursive https://github.com/ayushbindlish/ESP8266_RTOS_SDK.git
 ```
 
 ESP8266_RTOS_SDK will be downloaded into `~/esp/ESP8266_RTOS_SDK`.
@@ -183,6 +185,7 @@ Another solution is to update only what has changed. This method is useful if yo
 ```
 cd ~/esp/ESP8266_RTOS_SDK
 git pull
+git submodule update --init --recursive
 ```
 
 The ``git pull`` command is fetching and merging changes from ESP8266_RTOS_SDK repository on GitHub.
