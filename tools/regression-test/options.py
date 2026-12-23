@@ -23,6 +23,7 @@ OPTIONS = {
     'stack_check': ['CONFIG_COMPILER_STACK_CHECK_MODE_STRONG=y'],
     'napt_without_ipv6': ['CONFIG_LWIP_IPV6=n', 'CONFIG_LWIP_IP_FORWARD=y', 'CONFIG_LWIP_IPV4_NAPT=y'],
     'reent': ['CONFIG_FREERTOS_ENABLE_REENT=y'],
+    'mbedtls2': ['CONFIG_MBEDTLS_V2=y'],
     'mbedtls3': ['CONFIG_MBEDTLS_V3=y'],
     'mbedtls3_tls13': ['CONFIG_MBEDTLS_V3=y', 'CONFIG_MBEDTLS_SSL_PROTO_TLS1_3=y'],
 }
