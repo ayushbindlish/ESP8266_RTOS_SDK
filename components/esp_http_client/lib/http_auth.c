@@ -100,7 +100,8 @@ char *http_auth_digest(const char *username, const char *password, esp_http_auth
 
     ESP_LOGD(TAG, "%s %s %s %s\r\n", "Digest", username, auth_data->realm, password);
     if (strcasecmp(auth_data->algorithm, "md5-sess") == 0) {
-        if (md5_printf(ha1, "%s:%s:%016llx", ha1, auth_data->nonce, auth_data->cnonce) <= 0) {
+        if (md5_printf(ha1, "%s:%s:%08x%08x", ha1, auth_data->nonce,
+                       (uint32_t)(auth_data->cnonce >> 32), (uint32_t)auth_data->cnonce) <= 0) {
             goto _digest_exit;
         }
     }
@@ -117,7 +118,8 @@ char *http_auth_digest(const char *username, const char *password, esp_http_auth
 
     if (auth_data->qop) {
         // response=MD5(HA1:nonce:nonceCount:cnonce:qop:HA2)
-        if (md5_printf(digest, "%s:%s:%08x:%016llx:%s:%s", ha1, auth_data->nonce, auth_data->nc, auth_data->cnonce, auth_data->qop, ha2) <= 0) {
+        if (md5_printf(digest, "%s:%s:%08x:%08x%08x:%s:%s", ha1, auth_data->nonce, auth_data->nc,
+                       (uint32_t)(auth_data->cnonce >> 32), (uint32_t)auth_data->cnonce, auth_data->qop, ha2) <= 0) {
             goto _digest_exit;
         }
     } else {
@@ -127,8 +129,9 @@ char *http_auth_digest(const char *username, const char *password, esp_http_auth
         }
     }
     asprintf(&auth_str, "Digest username=\"%s\", realm=\"%s\", nonce=\"%s\", uri=\"%s\", algorithm=\"MD5\", "
-             "response=\"%s\", opaque=\"%s\", qop=%s, nc=%08x, cnonce=\"%016llx\"",
-             username, auth_data->realm, auth_data->nonce, auth_data->uri, digest, auth_data->opaque, auth_data->qop, auth_data->nc, auth_data->cnonce);
+             "response=\"%s\", opaque=\"%s\", qop=%s, nc=%08x, cnonce=\"%08x%08x\"",
+             username, auth_data->realm, auth_data->nonce, auth_data->uri, digest, auth_data->opaque, auth_data->qop, auth_data->nc,
+             (uint32_t)(auth_data->cnonce >> 32), (uint32_t)auth_data->cnonce);
 _digest_exit:
     free(ha1);
     free(ha2);
