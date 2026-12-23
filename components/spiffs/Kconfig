@@ -116,6 +116,15 @@ config SPIFFS_USE_MTIME
         stat/fstat functions.
         Modification time is updated when the file is opened.
 
+config SPIFFS_MTIME_WIDE_64_BITS
+    bool "The time field occupies 64 bits in the image instead of 32 bits"
+    default n
+    depends on SPIFFS_META_LENGTH >= 8 && SPIFFS_USE_MTIME
+    help
+        If this option is not set, the time field is 32 bits (up to 2106 year),
+        otherwise it is 64 bits. Images made with the other setting have wrong
+        file times.
+
 menu "Debug Configuration"
 
 config SPIFFS_DBG
