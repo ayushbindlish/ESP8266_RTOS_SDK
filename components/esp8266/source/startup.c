@@ -175,6 +175,11 @@ void call_start_cpu(size_t start_addr)
         "movi       a1, _chip_interrupt_tmp\n"
         : : :"memory");
 
+#if CONFIG_COMPILER_STACK_CHECK
+    extern void __esp_stack_guard_setup(void);
+    __esp_stack_guard_setup();
+#endif
+
     heap_caps_init();
 
 #ifdef CONFIG_INIT_OS_BEFORE_START

@@ -15,19 +15,18 @@
 #include <stdlib.h>
 #include "sdkconfig.h"
 #include "esp_system.h"
+#include "rom/ets_sys.h"
 
 #if CONFIG_COMPILER_STACK_CHECK
 
-#define LOG_LOCAL_LEVEL CONFIG_LOG_DEFAULT_LEVEL
-#include "esp_log.h"
-const static char *TAG = "stack_chk";
-
 void *__stack_chk_guard = NULL;
 
-static void __attribute__ ((constructor))
-__esp_stack_guard_setup (void)
+/*
+ * Called before the scheduler starts. If the guard changed later, tasks that
+ * are already inside a protected function would fail the check on return.
+ */
+void __esp_stack_guard_setup (void)
 {
-    ESP_LOGD(TAG, "Intialize random stack guard");
     __stack_chk_guard = (void *)esp_random();
 }
 
