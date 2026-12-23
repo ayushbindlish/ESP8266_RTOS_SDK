@@ -550,6 +550,8 @@ static void uart_rx_intr_handler_default(void *param)
             } else {
                 // We don't use TX ring buffer, because the size is zero.
                 if (p_uart->tx_buf_size == 0) {
+                    // Read the status again, or this loop never ends.
+                    uart_intr_status = uart_reg->int_st.val;
                     continue;
                 }
 
