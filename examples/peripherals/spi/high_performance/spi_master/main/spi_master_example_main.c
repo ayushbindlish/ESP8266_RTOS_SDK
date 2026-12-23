@@ -228,7 +228,7 @@ static void IRAM_ATTR spi_master_write_slave_task(void* arg)
 
         if (total_len > 10 * 1024 * 1024) {
             end = time(NULL);
-            printf("send done, total len: %d, time: %lds\n", total_len, (end - start));
+            printf("send done, total len: %d, time: %lds\n", total_len, (long)(end - start));
             break;
         }
     }
