@@ -41,6 +41,13 @@
 #define TLS_MASTER_SECRET_LEN 48
 #define MAX_CIPHERSUITE 32
 
+/* Name of the master secret in struct mbedtls_ssl_session */
+#ifdef CONFIG_MBEDTLS_V3
+#define SESSION_SECRET MBEDTLS_PRIVATE(secret)
+#else
+#define SESSION_SECRET master
+#endif
+
 /* Throw a compilation error if basic requirements in mbedtls are not enabled */
 #if !defined(MBEDTLS_SSL_TLS_C)
 #error "TLS not enabled in mbedtls config"
@@ -827,7 +834,7 @@ static int tls_connection_prf(void *tls_ctx, struct tls_connection *conn,
 	}
 
 	wpa_hexdump_key(MSG_MSGDUMP, "random", seed, 2 * TLS_RANDOM_LEN);
-	wpa_hexdump_key(MSG_MSGDUMP, "master", ssl->MBEDTLS_PRIVATE(session)->MBEDTLS_PRIVATE(master), TLS_MASTER_SECRET_LEN);
+	wpa_hexdump_key(MSG_MSGDUMP, "master", ssl->MBEDTLS_PRIVATE(session)->SESSION_SECRET, TLS_MASTER_SECRET_LEN);
 
 #ifdef CONFIG_MBEDTLS_V3
 	mbedtls_md_type_t type = ssl->MBEDTLS_PRIVATE(handshake)->ciphersuite_info->mac;
@@ -836,13 +843,13 @@ static int tls_connection_prf(void *tls_ctx, struct tls_connection *conn,
 #endif
 
 	if (type == MBEDTLS_MD_SHA384) {
-		ret = tls_prf_sha384(ssl->MBEDTLS_PRIVATE(session)->MBEDTLS_PRIVATE(master), TLS_MASTER_SECRET_LEN,
+		ret = tls_prf_sha384(ssl->MBEDTLS_PRIVATE(session)->SESSION_SECRET, TLS_MASTER_SECRET_LEN,
 				label, seed, 2 * TLS_RANDOM_LEN, out, out_len);
 	} else if (type == MBEDTLS_MD_SHA256) {
-		ret = tls_prf_sha256(ssl->MBEDTLS_PRIVATE(session)->MBEDTLS_PRIVATE(master), TLS_MASTER_SECRET_LEN,
+		ret = tls_prf_sha256(ssl->MBEDTLS_PRIVATE(session)->SESSION_SECRET, TLS_MASTER_SECRET_LEN,
 				label, seed, 2 * TLS_RANDOM_LEN, out, out_len);
 	} else {
-		ret = tls_prf_sha1_md5(ssl->MBEDTLS_PRIVATE(session)->MBEDTLS_PRIVATE(master), TLS_MASTER_SECRET_LEN,
+		ret = tls_prf_sha1_md5(ssl->MBEDTLS_PRIVATE(session)->SESSION_SECRET, TLS_MASTER_SECRET_LEN,
 				label, seed, 2 * TLS_RANDOM_LEN, out, out_len);
 	}
 
