@@ -84,7 +84,7 @@ typedef struct _val_attr {
     uint8_t         type;
     uint8_t         state;
     uint8_t         fillbytes;
-    uint8_t         precision;
+    uint16_t        precision;
 
     val_cache_t     value;
 } val_attr_t;
@@ -110,30 +110,24 @@ static inline void ets_printf_buf(const char *s, uint32_t len)
 static int ets_printf_str(const val_attr_t * const attr)
 {
     const char *s = attr->value.valcp;
+    uint32_t len = 0;
+    uint32_t left;
+
     s = s == NULL ? "<null>" : s;
 
-    if (fill_num(attr)) {
-        unsigned char left;
-        unsigned char len;
+    /* The string may have no terminator when a precision is given */
+    while (!((attr->state & POINTOR) && len >= attr->precision) && s[len] != '\0')
+        len++;
 
-        while (*s != '\0')
-            s++;
-        len = s - attr->value.valcp;
-        left = fill_num(attr) > len ? fill_num(attr) - len : 0;
+    left = fill_num(attr) > len ? fill_num(attr) - len : 0;
 
-        if (!isfill_left(attr)) {
-            ets_printf_ch_mutlti(' ', left);
-        }
+    if (!isfill_left(attr))
+        ets_printf_ch_mutlti(' ', left);
 
-        ets_printf_buf(attr->value.valcp, len);
+    ets_printf_buf(s, len);
 
-        if (isfill_left(attr)) {
-            ets_printf_ch_mutlti(' ', left);
-        }
-    } else {
-        while (*s != '\0')
-            ets_putc(*s++);
-    }
+    if (isfill_left(attr))
+        ets_printf_ch_mutlti(' ', left);
 
     return 0;
 }
@@ -216,6 +210,23 @@ int ets_vprintf(const char *fmt, va_list va)
                 case '.':
                     attr.state |= POINTOR;
                     break;
+                case '*': {
+                    int num = va_arg(va, int);
+
+                    if (attr.state & POINTOR) {
+                        if (num < 0)
+                            attr.state &= ~POINTOR;
+                        else
+                            attr.precision = num > UINT16_MAX ? UINT16_MAX : num;
+                    } else {
+                        if (num < 0) {
+                            attr.state |= FILL_LEFT;
+                            num = -num;
+                        }
+                        attr.fillbytes = num > UINT8_MAX ? UINT8_MAX : num;
+                    }
+                    break;
+                }
                 case '-':
                     attr.state |= FILL_LEFT;
                     break;
