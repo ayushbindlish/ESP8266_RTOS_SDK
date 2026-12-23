@@ -208,6 +208,21 @@ esp_err_t httpd_ws_respond_server_handshake(httpd_req_t *req, const char *suppor
     return ESP_OK;
 }
 
+/* recv() may return less than asked for, so keep reading until the buffer is full */
+static int httpd_ws_recv_all(httpd_req_t *req, void *buf, size_t len)
+{
+    size_t done = 0;
+
+    while (done < len) {
+        int ret = httpd_recv_with_opt(req, (char *)buf + done, len - done, false);
+        if (ret <= 0) {
+            return ret;
+        }
+        done += ret;
+    }
+    return done;
+}
+
 static esp_err_t httpd_ws_check_req(httpd_req_t *req)
 {
     /* Probe if input parameters are valid or not */
@@ -281,7 +296,7 @@ esp_err_t httpd_ws_recv_frame(httpd_req_t *req, httpd_ws_frame_t *frame, size_t 
     } else if (init_len == 126) {
         /* Case 2: If length byte is 126, then this frame's length bit is 16 bits */
         uint8_t length_bytes[2] = { 0 };
-        if (httpd_recv_with_opt(req, (char *)length_bytes, sizeof(length_bytes), false) <= 0) {
+        if (httpd_ws_recv_all(req, length_bytes, sizeof(length_bytes)) <= 0) {
             ESP_LOGW(TAG, LOG_FMT("Failed to receive 2 bytes length"));
             return ESP_FAIL;
         }
@@ -290,7 +305,7 @@ esp_err_t httpd_ws_recv_frame(httpd_req_t *req, httpd_ws_frame_t *frame, size_t 
     } else if (init_len == 127) {
         /* Case 3: If length is byte 127, then this frame's length bit is 64 bits */
         uint8_t length_bytes[8] = { 0 };
-        if (httpd_recv_with_opt(req, (char *)length_bytes, sizeof(length_bytes), false) <= 0) {
+        if (httpd_ws_recv_all(req, length_bytes, sizeof(length_bytes)) <= 0) {
             ESP_LOGW(TAG, LOG_FMT("Failed to receive 2 bytes length"));
             return ESP_FAIL;
         }
@@ -314,7 +329,7 @@ esp_err_t httpd_ws_recv_frame(httpd_req_t *req, httpd_ws_frame_t *frame, size_t 
     /* If this frame is masked, dump the mask as well */
     uint8_t mask_key[4] = { 0 };
     if (masked) {
-        if (httpd_recv_with_opt(req, (char *)mask_key, sizeof(mask_key), false) <= 0) {
+        if (httpd_ws_recv_all(req, mask_key, sizeof(mask_key)) <= 0) {
             ESP_LOGW(TAG, LOG_FMT("Failed to receive mask key"));
             return ESP_FAIL;
         }
@@ -336,7 +351,7 @@ esp_err_t httpd_ws_recv_frame(httpd_req_t *req, httpd_ws_frame_t *frame, size_t 
         return ESP_FAIL;
     }
 
-    if (httpd_recv_with_opt(req, (char *)frame->payload, frame->len, false) <= 0) {
+    if (httpd_ws_recv_all(req, frame->payload, frame->len) <= 0) {
         ESP_LOGW(TAG, LOG_FMT("Failed to receive payload"));
         return ESP_FAIL;
     }
