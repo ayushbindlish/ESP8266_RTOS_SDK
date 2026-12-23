@@ -24,7 +24,12 @@
 #include <mbedtls/ctr_drbg.h>
 #include <mbedtls/ecdh.h>
 #include <mbedtls/error.h>
+#ifdef CONFIG_MBEDTLS_V3
+#include <mbedtls/constant_time.h>
+#define mbedtls_ssl_safer_memcmp mbedtls_ct_memcmp
+#else
 #include <mbedtls/ssl_internal.h>
+#endif
 
 #include <protocomm_security.h>
 #include <protocomm_security1.h>
@@ -41,6 +46,33 @@ static const char* TAG = "security1";
 #define SESSION_STATE_CMD0  0 /* Session is not setup */
 #define SESSION_STATE_CMD1  1 /* Session is not setup */
 #define SESSION_STATE_DONE  2 /* Session setup successful */
+
+/* mbedtls_ecdh_context has different members in different versions of mbedTLS, so keep the keys here */
+typedef struct {
+    mbedtls_ecp_group grp;
+    mbedtls_mpi d;         /* our private key */
+    mbedtls_ecp_point Q;   /* our public key */
+    mbedtls_ecp_point Qp;  /* public key of the peer */
+    mbedtls_mpi z;         /* shared secret */
+} ecdh_keys_t;
+
+static void ecdh_keys_init(ecdh_keys_t *keys)
+{
+    mbedtls_ecp_group_init(&keys->grp);
+    mbedtls_mpi_init(&keys->d);
+    mbedtls_ecp_point_init(&keys->Q);
+    mbedtls_ecp_point_init(&keys->Qp);
+    mbedtls_mpi_init(&keys->z);
+}
+
+static void ecdh_keys_free(ecdh_keys_t *keys)
+{
+    mbedtls_ecp_group_free(&keys->grp);
+    mbedtls_mpi_free(&keys->d);
+    mbedtls_ecp_point_free(&keys->Q);
+    mbedtls_ecp_point_free(&keys->Qp);
+    mbedtls_mpi_free(&keys->z);
+}
 
 typedef struct session {
     /* Session data */
@@ -195,10 +227,10 @@ static esp_err_t handle_session_command0(uint32_t session_id,
         return ESP_ERR_INVALID_ARG;
     }
 
-    mbedtls_ecdh_context     *ctx_server = malloc(sizeof(mbedtls_ecdh_context));
+    ecdh_keys_t              *ctx_server = malloc(sizeof(ecdh_keys_t));
     mbedtls_entropy_context  *entropy    = malloc(sizeof(mbedtls_entropy_context));
     mbedtls_ctr_drbg_context *ctr_drbg   = malloc(sizeof(mbedtls_ctr_drbg_context));
-    if (!ctx_server || !ctx_server || !ctr_drbg) {
+    if (!ctx_server || !entropy || !ctr_drbg) {
         ESP_LOGE(TAG, "Failed to allocate memory for mbedtls context");
         free(ctx_server);
         free(entropy);
@@ -206,7 +238,7 @@ static esp_err_t handle_session_command0(uint32_t session_id,
         return ESP_ERR_NO_MEM;
     }
 
-    mbedtls_ecdh_init(ctx_server);
+    ecdh_keys_init(ctx_server);
     mbedtls_ctr_drbg_init(ctr_drbg);
     mbedtls_entropy_init(entropy);
 
@@ -233,7 +265,7 @@ static esp_err_t handle_session_command0(uint32_t session_id,
         goto exit_cmd0;
     }
 
-    mbed_err = mbedtls_mpi_write_binary(&ctx_server->Q.X,
+    mbed_err = mbedtls_mpi_write_binary(&ctx_server->Q.MBEDTLS_PRIVATE(X),
                                         cur_session->device_pubkey,
                                         PUBLIC_KEY_LEN);
     if (mbed_err != 0) {
@@ -250,7 +282,7 @@ static esp_err_t handle_session_command0(uint32_t session_id,
     hexdump("Device pubkey", dev_pubkey, PUBLIC_KEY_LEN);
     hexdump("Client pubkey", cli_pubkey, PUBLIC_KEY_LEN);
 
-    mbed_err = mbedtls_mpi_lset(&ctx_server->Qp.Z, 1);
+    mbed_err = mbedtls_mpi_lset(&ctx_server->Qp.MBEDTLS_PRIVATE(Z), 1);
     if (mbed_err != 0) {
         ESP_LOGE(TAG, "Failed at mbedtls_mpi_lset with error code : -0x%x", -mbed_err);
         ret = ESP_FAIL;
@@ -258,7 +290,7 @@ static esp_err_t handle_session_command0(uint32_t session_id,
     }
 
     flip_endian(cur_session->client_pubkey, PUBLIC_KEY_LEN);
-    mbed_err = mbedtls_mpi_read_binary(&ctx_server->Qp.X, cli_pubkey, PUBLIC_KEY_LEN);
+    mbed_err = mbedtls_mpi_read_binary(&ctx_server->Qp.MBEDTLS_PRIVATE(X), cli_pubkey, PUBLIC_KEY_LEN);
     flip_endian(cur_session->client_pubkey, PUBLIC_KEY_LEN);
     if (mbed_err != 0) {
         ESP_LOGE(TAG, "Failed at mbedtls_mpi_read_binary with error code : -0x%x", -mbed_err);
@@ -343,7 +375,7 @@ static esp_err_t handle_session_command0(uint32_t session_id,
     ret = ESP_OK;
 
 exit_cmd0:
-    mbedtls_ecdh_free(ctx_server);
+    ecdh_keys_free(ctx_server);
     free(ctx_server);
 
     mbedtls_ctr_drbg_free(ctr_drbg);
