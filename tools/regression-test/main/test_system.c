@@ -5,6 +5,8 @@
 
 #include <pthread.h>
 #include <stdlib.h>
+#include <sys/time.h>
+#include <time.h>
 
 #include "esp8266/eagle_soc.h"
 #include "esp8266/uart_register.h"
@@ -83,8 +85,38 @@ static void test_reent(void)
 }
 #endif
 
+/* time_t has 4 bytes with the compiler of Espressif, see tools/time64 */
+static void test_time64(void)
+{
+    if (sizeof(time_t) < 8) {
+        printf("SKIP dates after 2038: time_t has %d bytes\n", sizeof(time_t));
+        return;
+    }
+    struct timeval old, now, date = {.tv_sec = 4102444799LL, .tv_usec = 0}; /* 2099-12-31 23:59:59 */
+    char text[40], *local;
+    struct tm tm;
+    time_t t;
+
+    gettimeofday(&old, NULL);
+    settimeofday(&date, NULL);
+    vTaskDelay(1100 / portTICK_PERIOD_MS);
+    gettimeofday(&now, NULL);
+    t = time(NULL);
+    settimeofday(&old, NULL);
+
+    gmtime_r(&t, &tm);
+    strftime(text, sizeof(text), "%Y-%m-%d %H:%M:%S", &tm);
+    CHECK(now.tv_sec == 4102444800LL && !strcmp(text, "2100-01-01 00:00:00"), "the clock runs past 2038: %s", text);
+
+    struct tm in = {.tm_year = 2050 - 1900, .tm_mon = 5, .tm_mday = 15, .tm_hour = 12};
+    t = mktime(&in);
+    local = ctime(&t);
+    CHECK(t == 2538907200LL && !strcmp(local, "Wed Jun 15 12:00:00 2050\n"), "mktime() and ctime() in 2050: %s", local);
+}
+
 void test_system(void)
 {
+    test_time64();
     errno = 0;
     int fd = open("/no/such/file", O_RDONLY);
     CHECK(fd == -1 && errno == ENOENT, "opening a missing file sets errno: %d", errno);
