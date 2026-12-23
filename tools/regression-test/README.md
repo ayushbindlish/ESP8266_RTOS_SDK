@@ -17,9 +17,11 @@ Each command ends with exit code 0 when everything passes.
   a NodeMCU), so disconnect anything that is attached to those pins.
 - The test program replaces the program on the board.
 - Use `-p` for a port other than `/dev/ttyUSB0`.
-- `--only GROUP ...` runs some groups only: `timers pins spi system cxx net tls wifi`.
+- `--only GROUP ...` runs some groups only: `timers pins spi i2c system cxx net tls wifi`.
 - `spi` tests the SPI slave and needs four wires on the board: D1-D5, D4-D7, D0-D6 and D2-D8. Without them it is
   skipped. Unplug the board before you connect them, and remove them afterwards.
+- `i2c` needs a PCF8574, for example on an I2C board for character LCDs: SDA to D2, SCL to D1, VCC to 3V and GND to G.
+  Without it, it is skipped.
 - The I2C checks need the resistor that pulls GPIO15 down, which every NodeMCU has.
 - Test with other options like this:
   `python run.py --build-dir build_tls13 --config CONFIG_MBEDTLS_V3=y CONFIG_MBEDTLS_SSL_PROTO_TLS1_3=y`

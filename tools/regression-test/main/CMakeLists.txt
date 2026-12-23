@@ -1,4 +1,4 @@
-idf_component_register(SRCS "main.c" "test_timers.c" "test_pins.c" "test_spi.c" "test_system.c" "test_net.c" "test_tls.c" "test_wifi.c" "test_cxx.cpp"
+idf_component_register(SRCS "main.c" "test_timers.c" "test_pins.c" "test_spi.c" "test_i2c.c" "test_system.c" "test_net.c" "test_tls.c" "test_wifi.c" "test_cxx.cpp"
                        INCLUDE_DIRS "."
                        PRIV_INCLUDE_DIRS "../../../components/esp_http_client/lib/include"
                                          "../../../components/mdns/private_include"
