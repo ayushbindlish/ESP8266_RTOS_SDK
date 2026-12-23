@@ -247,6 +247,25 @@ esp_err_t gpio_set_pull_mode(gpio_num_t gpio_num, gpio_pull_mode_t pull)
     return ret;
 }
 
+static void gpio_select_gpio_function(gpio_num_t gpio_num)
+{
+    gpio_pin_reg_t pin_reg;
+
+    pin_reg.val = READ_PERI_REG(GPIO_PIN_REG(gpio_num));
+
+    // It should be noted that GPIO0, 2, 4, and 5 need to set the func register to 0,
+    // and the other GPIO needs to be set to 3 so that IO can be GPIO function.
+    if ((0x1 << gpio_num) & (GPIO_Pin_0 | GPIO_Pin_2 | GPIO_Pin_4 | GPIO_Pin_5)) {
+        pin_reg.func_low_bit = 0;
+        pin_reg.func_high_bit = 0;
+    } else {
+        pin_reg.func_low_bit = 3;
+        pin_reg.func_high_bit = 0;
+    }
+
+    WRITE_PERI_REG(GPIO_PIN_REG(gpio_num), pin_reg.val);
+}
+
 esp_err_t gpio_set_direction(gpio_num_t gpio_num, gpio_mode_t mode)
 {
     GPIO_CHECK(GPIO_IS_VALID_GPIO(gpio_num), "GPIO number error", ESP_ERR_INVALID_ARG);
@@ -267,6 +286,9 @@ esp_err_t gpio_set_direction(gpio_num_t gpio_num, gpio_mode_t mode)
         }
     }
 
+    // After reset, GPIO12 to GPIO15 belong to JTAG and not to the GPIO
+    gpio_select_gpio_function(gpio_num);
+
     return ESP_OK;
 }
 
@@ -280,7 +302,6 @@ esp_err_t gpio_config(const gpio_config_t *gpio_cfg)
     uint8_t od_en = 0;
     uint8_t pu_en = 0;
     uint8_t pd_en = 0;
-    gpio_pin_reg_t pin_reg;
 
     if (gpio_cfg->pin_bit_mask == 0 || gpio_cfg->pin_bit_mask >= (((uint32_t) 1) << GPIO_PIN_COUNT)) {
         ESP_LOGE(GPIO_TAG, "GPIO_PIN mask error ");
@@ -331,20 +352,6 @@ esp_err_t gpio_config(const gpio_config_t *gpio_cfg)
             if (!RTC_GPIO_IS_VALID_GPIO(io_num)) {
                 gpio_set_intr_type(io_num, gpio_cfg->intr_type);
             }
-
-            pin_reg.val = READ_PERI_REG(GPIO_PIN_REG(io_num));
-
-            // It should be noted that GPIO0, 2, 4, and 5 need to set the func register to 0,
-            // and the other GPIO needs to be set to 3 so that IO can be GPIO function.
-            if ((0x1 << io_num) & (GPIO_Pin_0 | GPIO_Pin_2 | GPIO_Pin_4 | GPIO_Pin_5)) {
-                pin_reg.func_low_bit = 0;
-                pin_reg.func_high_bit = 0;
-            } else {
-                pin_reg.func_low_bit = 3;
-                pin_reg.func_high_bit = 0;
-            }
-
-            WRITE_PERI_REG(GPIO_PIN_REG(io_num), pin_reg.val);
         }
 
         io_num++;
