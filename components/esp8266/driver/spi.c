@@ -238,6 +238,9 @@ esp_err_t spi_set_mode(spi_host_t host, spi_mode_t *mode)
         SPI[host]->user.usr_miso_highpart = false;
         SPI[host]->user.usr_addr = 1;
         // MOSI signals are delayed by APB_CLK(80MHz) mosi_delay_num cycles
+        // Measured with an FT2232H as the master: with 0 or 1 the slave receives wrong data at 30 MHz, 2 and 3 are fine.
+        // The slave can receive at 30 MHz, but send only up to 15 MHz (nothing between was tested). No other delay or
+        // clock edge makes it send correctly at 30 MHz.
         SPI[host]->ctrl2.mosi_delay_num = 2;
         SPI[host]->ctrl2.miso_delay_num = 0;
         SPI[host]->slave.wr_rd_buf_en = 1;
