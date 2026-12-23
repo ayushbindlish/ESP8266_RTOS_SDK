@@ -5255,7 +5255,7 @@ when performing module tests). */
 	struct prvTaskModifyParam {
 		TCB_t *pxTCB;
 		uint32_t newStackDepth;
-		SemaphoreHandle_t sem;
+		volatile BaseType_t done;
 		BaseType_t uxResult;
 	};
 
@@ -5268,6 +5268,7 @@ when performing module tests). */
 		UBaseType_t newStackBytes = (size_t)pTaskModifyParam->newStackDepth * sizeof(StackType_t);
 		const UBaseType_t unitSize = sizeof(void *);
 
+		vTaskSuspendAll(); /* the task must not run while its stack moves */
 		oldStackBytes = (size_t)pxTCB->pxEndOfStack - (size_t)pxTCB->pxTopOfStack + unitSize;
 		if (oldStackBytes >= newStackBytes) {
 			pTaskModifyParam->uxResult = pdFAIL;
@@ -5291,8 +5292,8 @@ when performing module tests). */
 		pTaskModifyParam->uxResult = pdPASS;
 
 	exit:
-		if (pTaskModifyParam->sem)
-			xSemaphoreGive(pTaskModifyParam->sem);
+		xTaskResumeAll();
+		pTaskModifyParam->done = pdTRUE;
 	}
 
 	BaseType_t vTaskModifyStackDepth(TaskHandle_t xTask, const configSTACK_DEPTH_TYPE newStackDepth)
@@ -5308,14 +5309,12 @@ when performing module tests). */
 
 			taskModifyParam.pxTCB = prvGetTCBFromHandle(xTask);
 			taskModifyParam.newStackDepth = newStackDepth;
-			taskModifyParam.sem = NULL;
 
 			vTaskSuspend(xTask);
 			prvTaskModifyStackDepth(&taskModifyParam, 0);
 			xReturn = taskModifyParam.uxResult;
 			vTaskResume(xTask);
 		} else {
-			SemaphoreHandle_t sem;
 			struct prvTaskModifyParam *taskModifyParam;
 
 			if (xTimerGetTimerDaemonTaskHandle() == xTask) {
@@ -5326,28 +5325,34 @@ when performing module tests). */
 				return pdFAIL;
 			}
 
-			sem = xSemaphoreCreateBinary();
-			if (!sem) {
-				return pdFAIL;
-			}
-
 			taskModifyParam = pvPortMalloc(sizeof(struct prvTaskModifyParam));
 			if (!taskModifyParam) {
-				vSemaphoreDelete(sem);
 				return pdFAIL;
 			}
 
 			taskModifyParam->pxTCB = prvGetTCBFromHandle(xTask);
 			taskModifyParam->newStackDepth = newStackDepth;
-			taskModifyParam->sem = sem;
+			taskModifyParam->done = pdFALSE;
 
-			xReturn = xTimerPendFunctionCall(prvTaskModifyStackDepth, taskModifyParam, 0, portMAX_DELAY);
-			if (xReturn == pdPASS) {
-				xSemaphoreTake(sem, portMAX_DELAY);
-				xReturn = taskModifyParam->uxResult;
+			/* The timer task moves the stack of this task to other memory. Functions that wait with a timeout
+			 * keep pointers to their variables on the stack, and these would still point to the old memory.
+			 * So this task must not be in such a function when that happens: send the request while no other
+			 * task can run, and wait with vTaskDelay(), which has no such pointers. */
+			for (;;) {
+				vTaskSuspendAll();
+				xReturn = xTimerPendFunctionCall(prvTaskModifyStackDepth, taskModifyParam, 0, 0);
+				xTaskResumeAll();
+				if (xReturn == pdPASS) {
+					break;
+				}
+				vTaskDelay(1);
 			}
 
-			vSemaphoreDelete(sem);
+			while (!taskModifyParam->done) {
+				vTaskDelay(1);
+			}
+			xReturn = taskModifyParam->uxResult;
+
 			vPortFree(taskModifyParam);
 		}
 
