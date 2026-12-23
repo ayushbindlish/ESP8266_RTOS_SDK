@@ -76,8 +76,10 @@ void app_main(void)
         const char *name;
         void (*run)(void);
     } groups[] = {
-        {"timers", test_timers}, {"pins", test_pins}, {"spi", test_spi}, {"i2c", test_i2c_device}, {"system", test_system}, {"cxx", test_cxx},
-        {"net", test_net},       {"tls", test_tls},   {"wifi", test_wifi},
+        {"timers", test_timers}, {"pins", test_pins}, {"spi", test_spi}, {"i2c", test_i2c_device},
+        {"system", test_system}, {"cxx", test_cxx},
+        {"tls", test_tls}, /* before net: Wi-Fi keeps 19 KB after esp_wifi_deinit(), and mbedTLS 2 needs them */
+        {"net", test_net},       {"wifi", test_wifi},
     };
 
     esp_log_level_set("*", ESP_LOG_NONE); /* some tests provoke errors on purpose */
