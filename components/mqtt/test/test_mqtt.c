@@ -11,7 +11,7 @@ static void test_leak_setup(const char * file, long line)
     struct timeval te;
     gettimeofday(&te, NULL); // get current time
     esp_read_mac(mac, ESP_MAC_WIFI_STA);
-    printf("%s:%ld: time=%ld.%lds, mac:" MACSTR "\n", file, line, te.tv_sec, te.tv_usec, MAC2STR(mac));
+    printf("%s:%ld: time=%ld.%lds, mac:" MACSTR "\n", file, line, (long)te.tv_sec, te.tv_usec, MAC2STR(mac));
     unity_reset_leak_checks();
 }
 
