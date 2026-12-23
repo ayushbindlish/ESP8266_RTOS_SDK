@@ -82,12 +82,14 @@ esp_err_t sigma_delta_deinit(void)
 
 esp_err_t sigma_delta_set_output(gpio_num_t gpio_num)
 {
+	SIGMA_DELTA_CHECK(GPIO_IS_VALID_GPIO(gpio_num) && gpio_num != GPIO_NUM_16, "GPIO number error", ESP_ERR_INVALID_ARG);
 	GPIO.pin[gpio_num].source = SIGMA_AS_PIN_SOURCE;
 	return ESP_OK;
 }
 
 esp_err_t sigma_delta_clear_output(gpio_num_t gpio_num)
 {
+	SIGMA_DELTA_CHECK(GPIO_IS_VALID_GPIO(gpio_num) && gpio_num != GPIO_NUM_16, "GPIO number error", ESP_ERR_INVALID_ARG);
 	GPIO.pin[gpio_num].source = GPIO_AS_PIN_SOURCE;
 	return ESP_OK;
 }
